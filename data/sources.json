@@ -2,8 +2,8 @@
   "metadata": {
     "version": "2.1",
     "created": "2026-07-21",
-    "total": 57,
-    "updated": "2026-10-19"
+    "total": 63,
+    "updated": "2026-11-15"
   },
   "sources": [
     {
@@ -890,6 +890,66 @@
       "usage_rights": "專案使用者提供資料；限本專案使用",
       "verification_status": "user_specified",
       "notes": "來源為內部人工定位工作台送出檔；不代表官方實測、獨立地圖查證或歷史證據核實。"
+    },
+    {
+      "source_id": "SRC-0060",
+      "title": "民間史料數位平台 1937–1949：謝清口述〈令人鼻子失靈的古寧頭戰役〉",
+      "author_or_institution": "民間史料數位平台 1937–1949（口述：謝清；採訪整理：羅國蓮、陳盈汝、王惠美）",
+      "publication_date": "2026-02-27",
+      "source_type": "口述歷史／民間史料平台",
+      "source_level": 2,
+      "url_or_identifier": "https://www.19371949.org.tw/archives/14219",
+      "access_date": "2026-11-15",
+      "relevant_pages_or_sections": "全文＋圖一～圖六（含 1949/10/25 03:00 戰前態勢要圖、12 兵團轉進路徑略圖、中業軍艦 LST-231）",
+      "relevance_summary": "18 軍 118 師老兵謝清的第一手口述，補足基層士兵視角的古寧頭戰役，並附官方要圖與路線圖。",
+      "usage_rights": "平台與攝影者保留著作權；本站僅存研究用副本，公開轉載需洽平台授權",
+      "verification_status": "accessible",
+      "notes": "圖一、圖三～圖六已下載為研究素材（status: research），圖文出處逐張標註於 mediaCatalog。"
+    },
+    {
+      "source_id": "SRC-0061",
+      "title": "文化部典藏網／國家文化記憶庫（新站）",
+      "author_or_institution": "文化部",
+      "publication_date": "",
+      "source_type": "國家級典藏聚合平台",
+      "source_level": 1,
+      "url_or_identifier": "https://collections.culture.tw/",
+      "access_date": "2026-11-15",
+      "relevant_pages_or_sections": "以「古寧頭」檢索可得北山古洋樓、金門古寧頭戰場、古寧國小、遣送金門匪俘、海軍補給金門、第十二兵團路徑略圖、胡璉相關文物等",
+      "relevance_summary": "古寧頭相關典藏與詮釋資料最集中的公開平台；多數數位物件為 CC BY-NC 3.0 TW 或 OGDL 1.0。",
+      "usage_rights": "依各筆標示：CC BY 3.0 TW／CC BY-NC 3.0 TW／OGDL 1.0；部分圖檔僅限平台瀏覽",
+      "verification_status": "accessible",
+      "notes": "舊網域 memory.culture.tw 已無 DNS 記錄、tcmb.culture.tw 檢索頁回 500；tcmb 詳細頁的圖檔對未登入訪客只回傳 6.6 KB 佔位圖，需改由新站或原典藏單位取得。"
+    },
+    {
+      "source_id": "SRC-0062",
+      "title": "國家發展委員會檔案管理局 國家檔案資訊網：古寧頭檢索",
+      "author_or_institution": "國家發展委員會檔案管理局",
+      "publication_date": "",
+      "source_type": "國家檔案目錄",
+      "source_level": 1,
+      "url_or_identifier": "https://aa.archives.gov.tw/ELK/SimpSearch?q=%E5%8F%A4%E5%AF%A7%E9%A0%AD",
+      "access_date": "2026-11-15",
+      "relevant_pages_or_sections": "檢索「古寧頭」共 171 筆目錄；代表案：金門戰役及古寧頭戰鬥史（SystemID MDAwMDE2Mzg0Mw==）、金門古寧頭戰役參加官兵頒授榮譽旗標案（MDAwNTUwNjg3Mw==）、古寧頭戰役為國捐軀戰士撫卹案（MDAwODI2ODQ3Nw==）",
+      "relevance_summary": "官方檔案層級的權威目錄，可作為戰役時序、部隊與撫卹紀錄的引證來源。",
+      "usage_rights": "國家檔案目錄公開查詢；檔案影像依檔案法申請應用，不得逕行轉載",
+      "verification_status": "accessible",
+      "notes": "僅取得目錄層級資訊，未下載任何檔案影像。"
+    },
+    {
+      "source_id": "SRC-0063",
+      "title": "國史館臺灣文獻館 文獻檔案查詢系統",
+      "author_or_institution": "國史館臺灣文獻館",
+      "publication_date": "",
+      "source_type": "檔案目錄檢索系統",
+      "source_level": 1,
+      "url_or_identifier": "https://onlinearchives.th.gov.tw/index.php?act=Archive/search",
+      "access_date": "2026-11-15",
+      "relevant_pages_or_sections": "需以系統欄位（Query_String 等）查詢；本次以關鍵字直接查詢未取得結果頁",
+      "relevance_summary": "臺灣省文獻與公報類檔案的官方目錄系統，可補官方公文與省級紀錄。",
+      "usage_rights": "目錄公開檢索；影像依館方閱覽規定",
+      "verification_status": "accessible",
+      "notes": "檢索需指定系統參數，待以人工欄位查詢補齊；暫列為待補來源。"
     }
   ]
 }

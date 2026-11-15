@@ -1,0 +1,525 @@
+{
+  "checked_at": "2026-11-15T08:44:45",
+  "results": [
+    {
+      "source_id": "SRC-0001",
+      "url": "https://www.kmnp.gov.tw/ch",
+      "title": "金門國家公園全球資訊網—戰役史蹟",
+      "status": 200,
+      "how": "curl",
+      "bytes": 3062,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0002",
+      "url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+      "title": "古寧頭戰史館—金門觀光旅遊網",
+      "status": 200,
+      "how": "curl",
+      "bytes": 8473,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0003",
+      "url": "https://www.taiwan.net.tw/m1.aspx?sNo=0001126&id=C100_216",
+      "title": "古寧頭戰史館—交通部觀光署",
+      "status": 200,
+      "how": "curl",
+      "bytes": 244496,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0004",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/news/30051.html",
+      "title": "將科技與沉浸感融入設計 古寧頭戰史館再現戰役風華",
+      "status": 200,
+      "how": "browser",
+      "bytes": 308470,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0005",
+      "url": "https://cabkc.kinmen.gov.tw/",
+      "title": "金門縣文化局全球資訊網",
+      "status": 200,
+      "how": "curl",
+      "bytes": 72411,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0006",
+      "url": "https://www.kinmen.gov.tw/",
+      "title": "金門縣政府全球資訊網",
+      "status": 200,
+      "how": "curl",
+      "bytes": 176392,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0007",
+      "url": "https://www.drnh.gov.tw/",
+      "title": "國史館—Academia Historica",
+      "status": 200,
+      "how": "curl",
+      "bytes": 169019,
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0008",
+      "url": "https://www.ncl.edu.tw/",
+      "title": "國家圖書館全球資訊網",
+      "status": 200,
+      "how": "curl",
+      "bytes": 222008,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0009",
+      "url": "https://tm.ncl.edu.tw/",
+      "title": "臺灣記憶 Taiwan Memory—國家圖書館",
+      "status": 200,
+      "how": "curl",
+      "bytes": 47827,
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0010",
+      "url": "https://aode.mnd.gov.tw/（國防部史政檔案應用系統）",
+      "title": "《古寧頭戰役》國防部史政檔案",
+      "status": 200,
+      "how": "curl",
+      "bytes": 4464,
+      "content_type": ""
+    },
+    {
+      "source_id": "SRC-0011",
+      "url": "國家圖書館館藏／國防部出版",
+      "title": "《金門保衛戰》國防部史政編譯局出版",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0012",
+      "url": "https://memory.culture.tw/",
+      "title": "國家文化記憶庫—文化部",
+      "status": "ERR:DNSError/Error",
+      "how": "browser",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0013",
+      "url": "https://www.ntl.edu.tw/",
+      "title": "國立臺灣圖書館",
+      "status": 200,
+      "how": "curl",
+      "bytes": 67655,
+      "content_type": "text/html;charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0014",
+      "url": "https://ndltd.ncl.edu.tw/",
+      "title": "古寧頭戰役相關博碩士論文—臺灣博碩士論文知識加值系統",
+      "status": 200,
+      "how": "curl",
+      "bytes": 1771,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0015",
+      "url": "https://www.airitilibrary.com/",
+      "title": "華藝線上圖書館 Airiti Library",
+      "status": 200,
+      "how": "curl",
+      "bytes": 121123,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0016",
+      "url": "各軍事院校學報",
+      "title": "《金門戰役研究》學術論文—國防大學／政治作戰學院",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0017",
+      "url": "國家圖書館館藏",
+      "title": "《金門縣志》",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0018",
+      "url": "金門國家公園出版品目錄",
+      "title": "金門國家公園《古寧頭戰役史蹟保存調查研究》",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0019",
+      "url": "古寧頭戰史館（金門縣金寧鄉）",
+      "title": "古寧頭戰史館展覽資料",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0020",
+      "url": "https://www.kmdn.gov.tw/",
+      "title": "金門日報—古寧頭戰役相關報導",
+      "status": 200,
+      "how": "curl",
+      "bytes": 523421,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0021",
+      "url": "金門縣文化局出版品目錄",
+      "title": "《1949 古寧頭戰役—金門人的故事》地方文史出版品",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0022",
+      "url": "https://www.vac.gov.tw/dl-1976-2b26be1d-50dc-47d0-b7af-26f2e0995119.html",
+      "title": "國軍退除役官兵輔導委員會—古寧頭戰役歷史記憶",
+      "status": 200,
+      "how": "curl",
+      "bytes": 1293680,
+      "content_type": "Application/octet-stream; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0023",
+      "url": "https://scholar.google.com/scholar?q=%E5%8F%A4%E5%AF%A7%E9%A0%AD%E6%88%B0%E5%BD%B9",
+      "title": "Google Scholar—古寧頭戰役學術搜尋",
+      "status": 200,
+      "how": "curl",
+      "bytes": 82740,
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0024",
+      "url": "https://www.kmnp.gov.tw/ch（數位典藏主題網連結）",
+      "title": "金門國家公園數位典藏主題網",
+      "status": 200,
+      "how": "curl",
+      "bytes": 202551,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0025",
+      "url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+      "title": "金門觀光旅遊網—古寧頭戰史館（沉浸式劇場介紹）",
+      "status": 200,
+      "how": "curl",
+      "bytes": 8473,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0026",
+      "url": "https://openmuseum.tw/muse/exhibition/（中央研究院開放博物館平台）",
+      "title": "中央研究院開放博物館—《畫榮點金》古寧頭戰役油畫暨畫家口述史數位影展",
+      "status": 200,
+      "how": "curl",
+      "bytes": 39441,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0027",
+      "url": "https://en.wikipedia.org/wiki/Battle_of_Guningtou",
+      "title": "Wikipedia—Battle of Guningtou (古寧頭戰役)",
+      "status": 200,
+      "how": "curl",
+      "bytes": 473488,
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0028",
+      "url": "國家圖書館館藏",
+      "title": "The Battle for the China Coast: The Nationalist Failure in the Chinese Civil War, 1949",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0029",
+      "url": "https://archives.sinica.edu.tw/",
+      "title": "中央研究院近代史研究所檔案館",
+      "status": 200,
+      "how": "curl",
+      "bytes": 181724,
+      "content_type": "text/html;charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0030",
+      "url": "https://www.airitilibrary.com/",
+      "title": "古寧頭戰役相關學術期刊論文（華藝線上圖書館）",
+      "status": 200,
+      "how": "curl",
+      "bytes": 121123,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0031",
+      "url": "https://www.kmdn.gov.tw/",
+      "title": "金門日報—古寧頭戰役75週年系列報導",
+      "status": 200,
+      "how": "curl",
+      "bytes": 523421,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0032",
+      "url": "國家圖書館館藏（國防部出版）",
+      "title": "《戡亂戰史—金門保衛戰》國防部史政編譯局",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0033",
+      "url": "國家圖書館館藏（ISBN: 9789570041631）",
+      "title": "《古寧頭戰役—金門保衛戰紀實》",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0034",
+      "url": "金門縣文化局出版品目錄",
+      "title": "《金門古寧頭戰役口述歷史》",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0035",
+      "url": "國家圖書館館藏",
+      "title": "中共官方戰史—《中國人民解放軍戰史》古寧頭戰役相關卷",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0036",
+      "url": "國家圖書館館藏",
+      "title": "《金門戰役（1949）》胡璉回憶錄相關章節",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0037",
+      "url": "金門國家公園出版品目錄",
+      "title": "《金門史蹟與戰役》金門國家公園解說叢書",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0038",
+      "url": "https://openmuseum.tw/muse/search?keys=%E5%8F%A4%E5%AF%A7%E9%A0%AD",
+      "title": "中央研究院開放博物館—《畫榮點金》古寧頭戰役油畫暨畫家口述史數位影展",
+      "status": 404,
+      "how": "curl",
+      "bytes": 4350,
+      "content_type": "text/html; charset=UTF-8"
+    },
+    {
+      "source_id": "SRC-0039",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/news/25845",
+      "title": "古寧頭三營區（W16據點）啟用公告",
+      "status": 200,
+      "how": "curl",
+      "bytes": 202551,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0040",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/topic/18061.html",
+      "title": "戰火後的溫度—湖下一營區",
+      "status": 200,
+      "how": "curl",
+      "bytes": 202551,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0041",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/topic/18475.html",
+      "title": "尋訪烽火的刻痕—安東一營區",
+      "status": 200,
+      "how": "browser",
+      "bytes": 202095,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0042",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/topic/18078",
+      "title": "重返古寧頭：安東一營區",
+      "status": 200,
+      "how": "browser",
+      "bytes": 457222,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0043",
+      "url": "https://www.kinmen.gov.tw/News_Content2.aspx?n=98E3CA7358C89100&s=A0A158E23410A02A&sms=BF7D6D478B935644",
+      "title": "嚨口二營區現地會勘與文化景觀價值認定規劃",
+      "status": 200,
+      "how": "curl",
+      "bytes": 121274,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0044",
+      "url": "https://www.kinmen.gov.tw/News_Content2.aspx?n=98E3CA7358C89100&s=99523A0EA2FC8DB3&sms=BF7D6D478B935644",
+      "title": "以嚨口堡為範例談活化戰地史蹟",
+      "status": 200,
+      "how": "curl",
+      "bytes": 118005,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0045",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/topic/18647",
+      "title": "古寧頭區戰地文化景觀資源價值評估與分級治理先期規劃",
+      "status": 200,
+      "how": "browser",
+      "bytes": 439382,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0046",
+      "url": "https://www.kmnp.gov.tw/ch/touristInfo/recreation-sites/46",
+      "title": "湖南高地",
+      "status": 200,
+      "how": "curl",
+      "bytes": 3141,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0047",
+      "url": "https://www.kinmen.travel/zh-tw/discover/navigation",
+      "title": "五鄉鎮，慢慢走—金寧鄉戰役紀念路線",
+      "status": 200,
+      "how": "curl",
+      "bytes": 27985,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0048",
+      "url": "https://kmfinance.kinmen.gov.tw/News.aspx?Create=1&PageSize=999&n=55FDE4EAE7CDA1E6&page=220&sms=4FEFD09995C4BB81",
+      "title": "金門解除戰地政務、觀光開放與國家公園成立資料",
+      "status": 200,
+      "how": "browser",
+      "bytes": 1312418,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0049",
+      "url": "https://www.kinmen.gov.tw/News_Content2.aspx?n=98E3CA7358C89100&s=9D8905D3A7D05A93&sms=BF7D6D478B935644",
+      "title": "古寧頭辦先靈祭典—祈殉難國共軍庇佑",
+      "status": 200,
+      "how": "curl",
+      "bytes": 117035,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0050",
+      "url": "https://www.president.gov.tw/NEWS/18981",
+      "title": "古寧頭戰役65週年紀念與陣亡將士公祭",
+      "status": 200,
+      "how": "curl",
+      "bytes": 49230,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0051",
+      "url": "https://urban.kinmen.gov.tw/kmgis/integration/uplan/draft/192/report.pdf",
+      "title": "金門特定區計畫—金寧鄉人文歷史資源",
+      "status": 200,
+      "how": "browser",
+      "bytes": 468,
+      "content_type": "text/html",
+      "curl_error": "CertificateVerifyError"
+    },
+    {
+      "source_id": "SRC-0052",
+      "url": "https://www.mnd.gov.tw/File/35729",
+      "title": "古寧頭戰役作戰經過概述",
+      "status": 200,
+      "how": "curl",
+      "bytes": 1523925,
+      "content_type": "application/pdf"
+    },
+    {
+      "source_id": "SRC-0053",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/quarterly/7989/7772.html",
+      "title": "113年度金門國家公園生存遊戲及軍事體驗活動",
+      "status": 200,
+      "how": "curl",
+      "bytes": 570115,
+      "content_type": "text/html; charset=utf-8"
+    },
+    {
+      "source_id": "SRC-0054",
+      "url": "https://www.taiwan.nps.gov.tw/home/zh-tw/news/31865.html",
+      "title": "內政部國家公園署持續推動戰役史蹟修復及活化再利用",
+      "status": 200,
+      "how": "browser",
+      "bytes": 284724,
+      "content_type": "text/html",
+      "curl_error": "Timeout"
+    },
+    {
+      "source_id": "SRC-0055",
+      "url": "https://www.kmnp.gov.tw/ch/touristInfo/recreation-sites/49",
+      "title": "安東二營區遊憩據點資料",
+      "status": 200,
+      "how": "curl",
+      "bytes": 3141,
+      "content_type": "text/html"
+    },
+    {
+      "source_id": "SRC-0056",
+      "url": "conversation input",
+      "title": "使用者提供之古寧頭 38 處地點座標表",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0057",
+      "url": "uploaded attachment: chat.md (user-provided)",
+      "title": "使用者上傳 chat.md 最後 XLS 座標表",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0058",
+      "url": "uploaded attachment: Kinmen_Guningtou_Locations.xlsx (user-provided)",
+      "title": "使用者上傳 Kinmen_Guningtou_Locations.xlsx",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    },
+    {
+      "source_id": "SRC-0059",
+      "url": "uploaded attachment: poi-coordinate-submission-2026-10-20T01-07-28-397Z.json (user-provided)",
+      "title": "使用者上傳 POI 人工定位工作台提交檔（2026-10-20）",
+      "status": "NO_URL",
+      "how": "-",
+      "bytes": 0
+    }
+  ]
+}

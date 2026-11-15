@@ -1,0 +1,122 @@
+[
+  {
+    "file": "001.png",
+    "image_url": "https://kinmen.travel/content/images/global/icon-pwa.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 1329,
+    "sha256": "26cba9ebf9a9ef0fa9e7133003ea3b138218c3057b24eb55169b1f1fa89fe9db",
+    "fetched_at": "2026-11-15T08:33:57"
+  },
+  {
+    "file": "002.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_gold_page.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 12729,
+    "sha256": "734cbb0cb2d4c98b314a3f061fa277770d9b15911ee8140bc6fa8bed78e001b0",
+    "fetched_at": "2026-11-15T08:34:00"
+  },
+  {
+    "file": "003.png",
+    "image_url": "https://kinmen.travel/content/images/global/menu/menu-icon-slow-travel.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 16853,
+    "sha256": "fbf7911d497cad1f7f8f6c276b940b847c658f5d53b28f6bacb5c0218dd366ae",
+    "fetched_at": "2026-11-15T08:34:03"
+  },
+  {
+    "file": "004.png",
+    "image_url": "https://kinmen.travel/content/images/global/menu/menu-icon-bridge.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 22758,
+    "sha256": "959cb8e99fdc8a0ddb40be60a511c9fd892fc1877c471f594805ced4b01641b2",
+    "fetched_at": "2026-11-15T08:34:09"
+  },
+  {
+    "file": "005.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_news.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 3194,
+    "sha256": "61e374cce63efe28e73997985c78bf645387dbc59f85ed71d68482933a992664",
+    "fetched_at": "2026-11-15T08:34:13"
+  },
+  {
+    "file": "006.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_coupon.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 8097,
+    "sha256": "f4010e483b1fafd150ea1b63efe2653b269c322e5ad701147a463be1233153a6",
+    "fetched_at": "2026-11-15T08:34:16"
+  },
+  {
+    "file": "007.jpg",
+    "image_url": "https://kinmen.travel/content/images/global/ic_community.jpg",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 42504,
+    "sha256": "b2bbc404bd78339aec18b854481e2283f0f7c267dd724ecf3ec3158fcb241ce5",
+    "fetched_at": "2026-11-15T08:34:19"
+  },
+  {
+    "file": "008.jpg",
+    "image_url": "https://kinmen.travel/content/images/global/menu/menu-immersive.jpg",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 58412,
+    "sha256": "eb3f3af3307f6f478a7425acfb712876b895e3cefee4fa0a0dc7c826a7812d57",
+    "fetched_at": "2026-11-15T08:34:25"
+  },
+  {
+    "file": "009.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_search_veiws.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 9517,
+    "sha256": "85d2ca4d3b686581259daa02eaa66325e2c042b3eda3f1eb9b4c90fa489f687b",
+    "fetched_at": "2026-11-15T08:34:29"
+  },
+  {
+    "file": "010.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_search_map.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 5198,
+    "sha256": "459ba471f04acaa12caf2fa1ba3de5a7f406af3f1c8dcc486e29a7e9938bddd5",
+    "fetched_at": "2026-11-15T08:34:33"
+  },
+  {
+    "file": "011.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_wind_lion.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 5579,
+    "sha256": "b31efa29ea15748120ea3bfb7ca6cea4786615d5a119b2ddbe8cf4b5c48625fa",
+    "fetched_at": "2026-11-15T08:34:37"
+  },
+  {
+    "file": "012.png",
+    "image_url": "https://kinmen.travel/content/images/global/ic_exclusive.png",
+    "page_url": "https://kinmen.travel/zh-tw/travel/attraction/533",
+    "source_id": "SRC-0002",
+    "usage_rights": "政府公開資料",
+    "bytes": 6961,
+    "sha256": "617c8ad6c5452188116e61ad575af9647d9fa3cfeeb205707bb79ba698ec260c",
+    "fetched_at": "2026-11-15T08:34:42"
+  }
+]
