@@ -696,7 +696,11 @@ export function createCinema({
   overlay.setAttribute("aria-hidden", "true");
   win.document.body.append(overlay);
   const labels = new Map();
+  let lastTime = -1,
+    lieyuAnchor = 0;
   function annotate(s) {
+    const cut = Math.abs(s - lastTime) > 1;
+    lastTime = s;
     const W = win.innerWidth,
       H = win.innerHeight;
     const occupied = ["#lens", "header", "#environment", "footer"].map((q) =>
@@ -729,10 +733,15 @@ export function createCinema({
         overlay.append(el);
         labels.set(name, el);
       }
+      if (el.hidden || cut) el.labelOffset = null;
+      el.classList.toggle(
+        "landmark",
+        color === gold && !name.includes("投降") && !name.includes("擱淺"),
+      );
       el.hidden = false;
       const w = el.offsetWidth,
         h = el.offsetHeight;
-      for (const [dx, dy] of [
+      const slots = [
         [0, -34],
         [0, -69],
         [58, -42],
@@ -740,10 +749,14 @@ export function createCinema({
         [0, -103],
         [84, -74],
         [-84, -74],
-        [0, 35],
-        [60, 24],
-        [-60, 24],
-      ]) {
+        [0, -137],
+        [102, -110],
+        [-102, -110],
+      ];
+      if (name === "北山斷崖")
+        slots.unshift([-104, -146], [-86, -114], [0, -148]);
+      if (el.labelOffset) slots.unshift(el.labelOffset);
+      for (const [dx, dy] of slots) {
         const cx = Math.max(7 + w / 2, Math.min(W - w / 2 - 7, x + dx)),
           cy = y + dy;
         const left = cx - w / 2,
@@ -763,6 +776,26 @@ export function createCinema({
         )
           continue;
         occupied.push({ left, right, top, bottom });
+        if (
+          el.labelOffset &&
+          (el.labelOffset[0] !== dx || el.labelOffset[1] !== dy)
+        ) {
+          el.animate(
+            [
+              {
+                translate:
+                  el.labelOffset[0] -
+                  dx +
+                  "px " +
+                  (el.labelOffset[1] - dy) +
+                  "px",
+              },
+              { translate: "0px 0px" },
+            ],
+            { duration: 190, easing: "ease-out" },
+          );
+        }
+        el.labelOffset = [dx, dy];
         el.style.left = cx + "px";
         el.style.top = cy + "px";
         el.style.setProperty("--angle", Math.atan2(y - cy, x - cx) + "rad");
@@ -851,8 +884,7 @@ export function createCinema({
     function landmark(name, [x, z], range = 345) {
       place(name, V(x, height(x, z) + 2, z), gold, range);
     }
-    if (s >= 70)
-      landmark("北山斷崖", s >= 83 ? [cliff[0] + 11, cliff[1] - 2] : cliff);
+    if (s >= 70) landmark("北山斷崖", [cliff[0] + 11, cliff[1] + 5]);
     if (s >= 15) {
       landmark("林厝", lin);
       landmark("北山", north);
@@ -871,9 +903,14 @@ export function createCinema({
       }
     if (s >= 30 && s < 37)
       place("退潮露灘 · 船隻擱淺", V(289, 1, beachZ(289) - 12), gold, 230);
-    for (const [x, z] of lieyu) {
+    for (let i = 0; i < lieyu.length; i++) {
+      const index = (lieyuAnchor + i) % lieyu.length;
+      const [x, z] = lieyu[index];
       place("烈嶼", V(x, 7, z), gold, 2200);
-      if (shown.has("烈嶼")) break;
+      if (shown.has("烈嶼")) {
+        lieyuAnchor = index;
+        break;
+      }
     }
     for (const [name, el] of labels) if (!shown.has(name)) el.hidden = true;
   }

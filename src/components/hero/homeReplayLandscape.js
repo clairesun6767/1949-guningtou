@@ -31,6 +31,7 @@ export async function landscape(
   satellite,
   study,
   islet,
+  shorelines,
 ) {
   // Keep trees out of the paths and the two tank lanes. Sample in replay space.
   const roads = new Set();
@@ -678,10 +679,26 @@ export async function landscape(
   paths.setTransform(1, 0, 0, 1, 0, 0);
   const packed = paths.getImageData(0, 0, 2048, 2048),
     outer = regionalYards.getImageData(0, 0, 2048, 2048).data;
+  // Pack a feathered coastal exclusion mask separately from the two road channels.
+  const rim = canvas(2048);
+  rim.scale(0.5, 0.5);
+  rim.translate(2048, 2048);
+  rim.lineJoin = "round";
+  rim.beginPath();
+  for (const ring of shorelines) {
+    rim.moveTo(...project(ring[0]));
+    for (const point of ring) rim.lineTo(...project(point));
+  }
+  for (let radius = 38; radius >= 19; radius -= 2) {
+    rim.strokeStyle = "rgba(255,255,255," + 1 / (1 + (radius - 20) / 2) + ")";
+    rim.lineWidth = radius * 2;
+    rim.stroke();
+  }
+  const rimPixels = rim.getImageData(0, 0, 2048, 2048).data;
   for (let i = 0; i < outer.length; i += 4) {
     packed.data[i] = packed.data[i + 3];
     packed.data[i + 1] = outer[i + 3];
-    packed.data[i + 2] = 0;
+    packed.data[i + 2] = rimPixels[i + 3];
     packed.data[i + 3] = 255;
   }
   paths.putImageData(packed, 0, 0);

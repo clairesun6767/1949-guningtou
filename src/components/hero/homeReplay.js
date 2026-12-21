@@ -545,6 +545,7 @@ export function startReplay(win, data, onFailure) {
       coverImage,
       study,
       islet,
+      landPolygons(data.regionalcoastline),
     );
     if (land.field && land.field.gap > 15) {
       hits.at(-1)[1] = land.field.x;
@@ -780,9 +781,19 @@ export function startReplay(win, data, onFailure) {
  vec3 waterColour=mix(vec3(.24,.29,.17),vec3(.021,.135,.129)+glint,smoothstep(.35,1.,pondMask));
  // Expose ochre strata only on the steep sea-facing slope.
  vec2 bluffDelta=ground58-vec2(${cliff[0].toFixed(3)},${cliff[1].toFixed(3)});
- float scarp=(1.-smoothstep(.68,.96,abs(inverseTransformDirection(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix).y)))*(1.-smoothstep(.8,1.,length(bluffDelta/vec2(70.,36.))));
+ float scarp=(1.-smoothstep(.49,.997,abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y)))*(1.-smoothstep(.8,1.,length(bluffDelta/vec2(70.,36.))));
  float erosion=.6*ridgeNoise(ground58*vec2(.64,1.4))+.4*ridgeNoise(ground58*4.);
- diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.22,.117,.062),vec3(.53,.35,.194),erosion),scarp);
+ vec2 rimUV=ground58/4096.+.5;
+ float rim=texture2D(trails,vec2(rimUV.x,1.-rimUV.y)).b;
+ float fleck=ridgeNoise(ground58*2.8);
+ float mottling=.44*ridgeNoise(ground58*.18)+.33*erosion+.23*fleck;
+ vec3 turf=mix(vec3(.072,.098,.038),vec3(.346,.31,.138),mottling);
+ float band=smoothstep(.02,.94,rim+.13*(mottling-.5));
+ reliefHeight=mix(reliefHeight,.025*fleck,band);
+ diffuseColor.rgb=mix(diffuseColor.rgb,turf,band);
+ float weathered=smoothstep(.0,.90,scarp+.46*(erosion-.5)*scarp);
+ vec3 stone=mix(vec3(.205,.131,.073),vec3(.47,.338,.181),erosion);
+ diffuseColor.rgb=mix(diffuseColor.rgb,stone,weathered*.86);
  diffuseColor.rgb=mix(diffuseColor.rgb,waterColour,pondMask);
  }
  if(modern){
@@ -1331,32 +1342,25 @@ export function startReplay(win, data, onFailure) {
         Number(a.el.textContent === "雙鯉湖"),
     )) {
       let el = a.el;
-      if (el.hidden) continue;
-      el.style.left = a.x + "px";
-      el.style.top = a.y - 24 + "px";
+      if (el.hidden) {
+        a.slot = null;
+        continue;
+      }
       let w = el.offsetWidth,
         h = el.offsetHeight;
-      for (let [x, y] of el.classList.contains("place")
-        ? [
-            [38, -13],
-            [-38, -13],
-            [36, 20],
-            [-36, 20],
-            [0, 32],
-            [50, -42],
-          ]
-        : [
-            [0, -16],
-            [0, -40],
-            [36, -26],
-            [-36, -26],
-            [0, -65],
-            [52, -52],
-            [-52, -52],
-            [0, -86],
-            [70, -22],
-            [-70, -22],
-          ]) {
+      const slots = [
+        [0, -32],
+        [0, -61],
+        [48, -42],
+        [-48, -42],
+        [0, -94],
+        [80, -72],
+        [-80, -72],
+        [0, -125],
+      ];
+      if (a.slot) slots.unshift(a.slot);
+      let placed = false;
+      for (let [x, y] of slots) {
         let l = a.x + x - w / 2,
           t = a.y + y - h / 2;
         if (
@@ -1373,6 +1377,17 @@ export function startReplay(win, data, onFailure) {
             ))
         )
           continue;
+        if (a.slot && (a.slot[0] !== x || a.slot[1] !== y)) {
+          el.animate(
+            [
+              { translate: a.slot[0] - x + "px " + (a.slot[1] - y) + "px" },
+              { translate: "0px 0px" },
+            ],
+            { duration: 190, easing: "ease-out" },
+          );
+        }
+        a.slot = [x, y];
+        placed = true;
         used.push({ left: l, top: t, right: l + w, bottom: t + h });
         el.style.left = l + w / 2 + "px";
         el.style.top = t + h / 2 + "px";
@@ -1380,6 +1395,7 @@ export function startReplay(win, data, onFailure) {
         el.style.setProperty("--a", Math.atan2(-y, -x) + "rad");
         break;
       }
+      if (!placed) el.hidden = true;
     }
   }
   for (let [name, pos] of [
@@ -1855,7 +1871,7 @@ export function startReplay(win, data, onFailure) {
  vec2 q=vec2(${left},${top})+vec2(uv.x,1.-uv.y)*vec2(${canvas.width},${canvas.height});
  float channel=1.-smoothstep(.68,1.,length((q-vec2(94.,186.))/vec2(76.,83.)));
  float shelf=landing*(1.-smoothstep(17.,63.,distance(q,vec2(164.,-69.))));
- return max(0.,d-11.*shelf)*(1.+channel*1.55);
+ return max(0.,d-6.5*shelf)*(1.+channel*1.55+.65*shelf);
  }`;
     const material = new T.ShaderMaterial({
       side: T.DoubleSide,
