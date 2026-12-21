@@ -1,0 +1,98 @@
+<!doctype html><html lang=zh-Hant><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>古寧頭 · 渡海與反擊</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#091721;color:#fff6e5;font:14px system-ui;overflow:hidden}canvas,#hud{position:absolute;inset:0;width:100%;height:100%}#hud{pointer-events:none;background:linear-gradient(#040e19ba,transparent 24%,transparent 66%,#050f19 100%)}header,footer,aside{position:absolute;left:4%;right:4%}header,section{display:flex;align-items:center;gap:14px}header{top:4%}b,h1{font-family:serif;letter-spacing:4px}b{font-size:22px}small,time{color:#e9c994;letter-spacing:1px}aside{bottom:156px;text-shadow:0 2px 6px black;pointer-events:none}h1{margin:6px 0;font-size:clamp(26px,4vw,48px)}footer{bottom:3%}button,select{cursor:pointer;background:#0c1a24c9;border:1px solid #ffffff40;color:inherit;padding:8px 12px;border-radius:3px}button:hover,button.active,#play{color:#18212a;background:#efd19c}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:9px 0}input{flex:1;min-width:40px;accent-color:#efc27e}#view{margin-left:auto}#credit{font-size:12px;color:#c6c9c7}#tag{position:absolute;right:4%;top:13%;font-size:12px;text-shadow:1px 1px 3px black} @media(max-width:650px){nav{grid-template-columns:repeat(3,1fr)}aside{bottom:198px}button,select{padding:6px;font-size:12px}header small{display:none}section{gap:4px}#tag{top:11%}}
+.pin{position:absolute;transform:translate(-50%,-50%);background:#061019dd;border-left:3px solid;padding:3px 7px;color:white;font-size:12px;pointer-events:none;white-space:nowrap}#units{position:absolute;bottom:161px;right:4%;background:#08131ac9;padding:8px 13px;font-size:12px;line-height:1.8;border-left:2px solid #d8b67e}@media(max-width:700px){#units{top:8%;bottom:auto;font-size:9px;left:2%;right:auto;padding:4px}.pin{font-size:10px}}@media(min-width:701px){#units.near{top:10%;bottom:auto;right:12%}#credit{letter-spacing:0}footer a{white-space:nowrap}}
+#tide{position:absolute;left:3%;top:11%;width:196px;background:#081820de;border-top:2px solid #89e2ed;padding:9px 13px;font-size:12px}#tide b{font: bold 15px system-ui;color:#a2effa}#units{display:none}#tag{top:14%}header{gap:7px;pointer-events:none}button,select,input,a{pointer-events:auto}aside{bottom:146px;max-width:min(640px,85vw);background:linear-gradient(90deg,#06131be6,transparent);padding:7px 12px}h1{font-size:24px;margin:2px 0}#note{font-size:14px;line-height:1.55}nav{grid-template-columns:repeat(11,1fr)}nav button{padding:6px 1px;font-size:12px}footer{bottom:1.5%}#credit{display:inline;font-size:11px}#tag,.pin,#tide,#hud{pointer-events:none}#flat{margin-left:auto}#view{margin-left:0}#chapter{font-size:12px}#tools{font-size:12px;color:#e4d4b6;margin-left:10px}
+@media(max-width:970px){#tools{display:none}nav{grid-template-columns:repeat(6,1fr)}aside{bottom:153px}#tide{transform:scale(.79);transform-origin:left top}#note{font-size:12px}}@media(max-width:620px){header b{font-size:14px;letter-spacing:0}#credit{display:none}#tide{transform:scale(.65)}#tag{display:none}aside{bottom:148px}h1{font-size:18px}}
+
+#environment{position:absolute;right:3%;top:22%;z-index:22;color:#f3e4bf;background:#101d23ea;font-size:13px;border:1px solid #826e50}summary{cursor:pointer;padding:8px 12px}#environment label{display:flex;justify-content:space-between;align-items:center;padding:5px 12px;gap:8px}#environment input{flex:none;min-width:0;width:auto}#environment select{padding:4px}.troop,.place{z-index:4;font-size:12px}.troop{border-top:2px solid}.place{color:#ffe4ad}.troop:before,.place:before{position:absolute;content:'';left:50%;top:50%;width:var(--d);height:1px;background:#fff9;transform-origin:left;transform:rotate(var(--a));clip-path:inset(0 0 0 12px)}aside{z-index:6}footer{z-index:8}#tide{z-index:5}
+.destination{background:#112c30f2;color:#ffe2a1;border-color:#ffd481;z-index:6}@media(max-width:550px){.destination{font-size:10px;padding:3px}}
+
+#tide{top:10%;left:2.3%;width:clamp(185px,11vw,225px);font-size:clamp(11px,.71vw,15px)}
+aside{position:absolute;inset:10% auto auto max(15vw,235px);padding:0;margin:0;max-width:none;width:min(58vw,1120px);display:grid;grid-template-columns:clamp(135px,11vw,220px) 1fr;gap:1.8vw;align-items:stretch;background:none;text-shadow:none}
+#stamp,#report{background:#081a22e8;border-top:2px solid #d3b27b;padding:.45vw 1vw;display:flex;flex-direction:column;justify-content:center}
+#stamp{text-align:center;line-height:1.1}#chapter{font-size:clamp(21px,1.8vw,40px);font-weight:bold}#hour{font:600 clamp(30px,2.8vw,62px)/1.12 system-ui;color:#ffdfa4;font-variant-numeric:tabular-nums}#stamp small{font-size:12px}
+#report{border-color:#7bcbd4}h1{font-size:clamp(20px,1.5vw,35px);margin:0 0 5px}#note{font-size:clamp(17px,1.18vw,26px);text-wrap:pretty;line-height:1.5}
+@media(max-width:1100px){#tide{transform:scale(.8)}aside{left:182px;grid-template-columns:110px 1fr;width:calc(100vw - 310px)}#note{font-size:14px}}
+@media(max-width:740px){aside{inset:auto 2% 147px;width:auto;grid-template-columns:80px 1fr}#hour{font-size:21px}#chapter{font-size:16px}#stamp small{font-size:10px}#note{font-size:12px}h1{font-size:15px}}
+
+@media(min-width:1101px){aside{top:3%;left:21%;width:58%;grid-template-columns:10.7vw 1fr;gap:1vw}#stamp,#report{padding:.45vw .75vw}#note{font-size:clamp(15px,1.08vw,23px)}header small{display:none}header{left:3%;right:2%}header button{font-size:clamp(11px,.74vw,15px);padding:8px .48vw}#tide{top:11%;left:2%}}
+@media(max-width:1100px) and (min-width:741px){aside{top:9%;left:176px;width:calc(100% - 310px)}}
+@media(max-width:550px){footer section{flex-wrap:nowrap}#seek{min-width:20px}section button{font-size:11px;padding:6px 3px}time{font-size:10px}}
+
+@media(min-width:1101px){
+ header{top:2%;left:2%}header b{font-size:clamp(16px,1.22vw,24px)}
+ aside{top:2%;left:16%;width:62%;grid-template-columns:clamp(162px,11.2vw,224px) clamp(107px,9.2vw,194px) 1fr;gap:.85vw}
+ #tide{position:relative;inset:auto;transform:none;width:auto;display:flex;flex-direction:column;justify-content:center;padding:6px 10px;font-size:clamp(10px,.7vw,14px);height:100%}
+ #tide[hidden]{display:none}#tide svg{max-height:48px}#tide b{font-size:14px}#stamp{grid-column:2}#report{grid-column:3}
+}
+@media(max-width:1100px){aside{left:2%;top:9%;right:auto;bottom:auto;width:80%;grid-template-columns:145px 100px 1fr;gap:6px}#stamp{grid-column:2}#report{grid-column:3}#tide{position:relative;inset:auto;width:auto;padding:5px;transform:none;font-size:10px}#tide b{font-size:11px}}
+@media(max-width:740px){aside{grid-template-columns:100px 69px 1fr;width:96%;top:10%}#tide{font-size:9px}#note{font-size:11px}#report{padding:4px}#tag{top:31%}}
+#attribution{position:absolute;bottom:1%;right:3%;z-index:25;font-size:12px;background:#0b1923;color:#dfcfaa}#attribution a{color:#a1dbff}#attribution div{padding:12px;max-width:330px;line-height:1.6}
+
+#hud::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:var(--shade,0);background:linear-gradient(var(--slope,169deg),#071620 0%,#071620fa 19%,#071620df 26%,#07162096 29%,#07162000 33.6%)}
+
+#satellite[aria-pressed=true]{background:#efd19c;color:#18212a}
+@media(min-width:1101px){aside{left:4%;width:62%}header{gap:.35vw;right:1.5%}header button{padding:8px .42vw}}
+@media(max-width:1100px){header{top:1%;right:2%;gap:4px}header button{font-size:12px;padding:6px}}
+
+#cinema{margin-left:auto;color:#ffdfa3;border-color:#b89758}#flat{margin-left:0}
+#lens{display:none}.cinema #lens{display:block;position:absolute;top:4%;left:4%;border-left:3px solid #ebc785;background:#08162199;font:600 16px system-ui;color:#ffe7b8;padding:8px 14px}
+.cinema .pin,.cinema #units,.cinema #tag,.cinema #flat,.cinema #view,.cinema #tide,.cinema #report{display:none!important}
+.cinema aside{display:none}.cinema #hud{opacity:.36;--shade:0!important}.cinema #hud:before{display:none}
+.cinema #cinema{background:#ebce99;color:#152133}
+@media(min-width:1101px){aside{width:55%;left:2%}header{right:1%}header button{font-size:clamp(10px,.74vw,15px);padding:8px .35vw}}
+@media(max-width:600px){header{gap:2px}header button{font-size:10px;padding:5px 3px}.cinema #lens{top:9%;font-size:12px}}
+
+#fieldLabels{display:none;position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.cinema #fieldLabels{display:block}
+#fieldLabels span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;font:600 clamp(12px,.83vw,16px)/1.4 system-ui;color:#fffaf0;letter-spacing:.025em;padding:4px 9px;background:#07151fee;border-left:3px solid var(--accent);box-shadow:0 2px 7px #0005}
+#fieldLabels span::after{content:"";position:absolute;left:50%;top:50%;width:var(--length);height:5px;transform-origin:left center;transform:translateY(-50%) rotate(var(--angle));background:linear-gradient(var(--accent),var(--accent)) center right/ calc(100% - 15px) 1px no-repeat}
+#fieldLabels span::after{clip-path:inset(0 0 0 var(--edge))}
+@media(max-width:720px){#fieldLabels span{font-size:11px;padding:3px 5px}}
+
+.pin[data-side],#fieldLabels span[data-side]{background:#080a0b;color:white;border:0;padding:0 8px 0 0;font-weight:600;line-height:1.75}
+[data-side] strong{display:inline-block;color:white;background:#1258a3;padding:0 .38em;margin-right:.18em;font-weight:700}
+[data-side="共"] strong{background:#b92525}
+
+#rebuildNote{position:absolute;right:1.6%;top:9%;font-size:12px;padding:4px 8px;background:#10191dd9;color:#ffdfa0;pointer-events:none}
+#rebuild[aria-pressed=true]{color:#191409;background:#edd192}
+@media(min-width:1101px){aside{width:53%;left:1.5%}header button{padding:7px .32vw}}
+@media(max-width:650px){header{flex-wrap:wrap;justify-content:flex-end}header button{font-size:10px;padding:4px 2px}#rebuildNote{top:30%}}
+
+.cinema #lens{font-size:min(28.8px,1.488vw);line-height:1.15;white-space:nowrap;pointer-events:none}
+.cinema #lens strong{font-size:1.33333em;font-weight:700}
+@media(max-width:1440px){.cinema #lens{top:10%;font-size:min(1.89vw,23.4px)}}
+@media(max-width:700px){.cinema #lens{top:13%;font-size:max(11px,2.07vw);padding:4px 7px}}
+.pin.place.fixedPlace{margin-top:-24px;--a:1.570796rad;--d:24px}.pin.place{background:none;border:0;box-shadow:none;color:white;text-shadow:0 1px 3px black,0 0 4px black}
+#study{position:absolute;right:calc(3% + 86px);top:22%;display:flex;align-items:center;gap:4px;z-index:21;background:#091922eb;border:1px solid #978055;padding:3px;border-radius:4px}
+#study:has(#preview64[hidden]){top:auto;bottom:14%;right:50%;transform:translateX(50%);white-space:nowrap}
+@media(max-height:800px){#study:has(#preview64[hidden]){bottom:155px}}
+#study button{font:600 13px system-ui;color:#ffe5af;padding:6px 10px;background:transparent;border:0}
+#study button[aria-pressed=true],#study button:hover{background:#ebcc94;color:#172027}
+#study span{font-size:13px;color:#f4e1ba;padding:0 8px}
+#study [hidden],#environment[open]+#study{display:none}
+@media(max-width:660px){#study{top:34%;right:3%}#study span{display:none}}
+</style><canvas></canvas><div id=hud></div><div id=lens></div><header><button id=cinema aria-pressed=false>沉浸視角</button><button id=flat>平面圖</button><button id=follow>重設視角</button><button id=view>全域視角</button><button id=rebuild aria-pressed=false disabled>立體地景重建</button><button id=satellite aria-pressed="false" disabled>現代衛星圖</button></header><div id=rebuildNote hidden>AI 農田材質 · 聚落示意</div><div id=tag><div style="text-align:center;font-size:17px;margin-bottom:12px"><span id=north style="display:inline-block">↑</span> 北</div>● <span style="color:#ff9d85">共軍</span>　● <span style="color:#9dd6ff">國軍</span></div>
+<div id=units><span style="color:#ff9a84">◆ 共軍</span>　第28軍主力、29軍一部<br>第244、251、253團等<br><span style="color:#8fcaff">◆ 國軍</span>　第22兵團<br>第201師、第118師、戰車部隊</div><aside><div id=tide><div><b id=tideText></b>　北岸潮汐示意</div><svg viewBox="0 0 200 50" style="display:block;width:100%"><path d="M10 42 C35 42 60 9 85 9 C110 9 136 42 161 42 C171 42 180 34 190 34" stroke="#89e2ed" fill="none" stroke-width="2"/><circle id=dot r="4" fill="#ffd687"/></svg><div id="turns"></div><div>青線 水際　沙色 露灘</div></div><div id="stamp"><span id="chapter"></span><strong id="hour"></strong><small>推演時間</small></div><div id="report"><h1></h1><div id=note></div></div></aside>
+<details id=environment><summary>設定</summary>
+<label>士兵與戰車光圈<input id=unitRings type=checkbox checked></label>
+<label>天氣<select id=weather><option value=W0>晴朗</option><option selected value=W1>薄雲</option><option value=W2>多雲</option></select></label>
+<label>光照<select id=light><option value=auto>依戰況（沉浸）</option><option value=T0>日間</option><option value=T1>黎明</option><option value=T2>航照</option></select></label>
+<label>霧氣<input id=mist type=checkbox checked data-env=fog></label>
+<label>霧濃度<input id=density type=range min=0 max=145 value=34></label>
+<label>雲層<input type=checkbox checked data-env=clouds></label>
+<label>海面材質<select id=surface><option value=live>動態海面</option><option value=simple>基礎海面</option></select></label>
+<label>近岸水色<input type=checkbox checked data-env=coastalDepth></label>
+<label>波浪<input type=checkbox checked data-env=oceanMotion></label>
+<label>日光反射<input type=checkbox checked data-env=sunGlint></label></details><div id="study"><button id="preview64" disabled>1:04 美術對照</button><span hidden>觀音亭山　1:04</span><button id="before64" hidden>舊版</button><button id="after64" hidden>PBR＋立體樹木</button><button hidden id="close64">結束對照</button></div><footer><section><button id=play>▶ 播放</button><time></time><input id=seek type=range min=0 max=120 step=.01 value=0 aria-label="戰況時間"><select aria-label=速度><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select><button id=sound>靜音</button><button id=reset>重播</button></section><nav></nav><div id=credit>© OpenStreetMap contributors · Mapzen / USGS · <span id=source>地景重建</span> ｜ 戰況示意</div>　<a style="color:#dec291" href="https://www.mnd.gov.tw/EN/File/51284#page=61" target="_blank">戰史參考</a><span id=tools>左鍵旋轉　右鍵拖移　滾輪縮放</span></footer>
+
+
+
+
+
+
+
+
+
+<details id="attribution"><summary>音樂與音效</summary><div><a href="https://freesound.org/people/zatar/sounds/396230/" target="_blank" rel="noopener">Elf Male Warcry — zatar</a>（CC0）變調、分層混音為群眾戰吼。<br><a href="https://commons.wikimedia.org/wiki/File:The_Descent_by_Kevin_MacLeod.ogg" target="_blank">The Descent — Kevin MacLeod</a>（<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank">CC BY 4.0</a>）節選、淡入淡出及音量調整。<br><a href="https://freesound.org/people/alanmcki/sounds/326442/" target="_blank" rel="noopener">Battle, war zone gun fight — alanmcki（CC0）</a>、<a href="https://commons.wikimedia.org/wiki/File:Explosions-LS100155.ogg" target="_blank">Explosions — Fg2</a>（公有領域，剪輯、變速與混音）。<br><a target="_blank" href="https://commons.wikimedia.org/wiki/File:3_P-51_Mustangs_start-up_and_make_a_fly-by_at_Paine_Field_USA_June_2010_with_sound.ogv">P-51 飛越錄音 — John Veit</a>（CC0，節選及混音）。音訊為後製情境音。</div></details>
