@@ -65,14 +65,6 @@ aside{position:absolute;inset:10% auto auto max(15vw,235px);padding:0;margin:0;m
 @media(max-width:1440px){.cinema #lens{top:10%;font-size:min(1.89vw,23.4px)}}
 @media(max-width:700px){.cinema #lens{top:13%;font-size:max(11px,2.07vw);padding:4px 7px}}
 .pin.place.fixedPlace{margin-top:-24px;--a:1.570796rad;--d:24px}.pin.place{background:none;border:0;box-shadow:none;color:white;text-shadow:0 1px 3px black,0 0 4px black}
-#study{position:absolute;right:calc(3% + 86px);top:22%;display:flex;align-items:center;gap:4px;z-index:21;background:#091922eb;border:1px solid #978055;padding:3px;border-radius:4px}
-#study:has(#preview64[hidden]){top:auto;bottom:14%;right:50%;transform:translateX(50%);white-space:nowrap}
-@media(max-height:800px){#study:has(#preview64[hidden]){bottom:155px}}
-#study button{font:600 13px system-ui;color:#ffe5af;padding:6px 10px;background:transparent;border:0}
-#study button[aria-pressed=true],#study button:hover{background:#ebcc94;color:#172027}
-#study span{font-size:13px;color:#f4e1ba;padding:0 8px}
-#study [hidden],#environment[open]+#study{display:none}
-@media(max-width:660px){#study{top:34%;right:3%}#study span{display:none}}
 #fieldLabels span.landmark,.pin.place{background:none;border:0;box-shadow:none;color:#ffe2a2;text-shadow:0 1px 2px #100e08,0 0 4px #171006,0 0 7px #171006;font-family:"Noto Serif TC","PMingLiU",serif;font-weight:700;letter-spacing:.1em;padding:2px 4px}
 #fieldLabels span.landmark::after{opacity:.85}
 </style><canvas></canvas><div id=hud></div><div id=lens></div><header><button id=cinema aria-pressed=false>沉浸視角</button><button id=flat>平面圖</button><button id=follow>重設視角</button><button id=view>全域視角</button><button id=rebuild aria-pressed=false disabled>立體地景重建</button><button id=satellite aria-pressed="false" disabled>現代衛星圖</button></header><div id=rebuildNote hidden>AI 農田材質 · 聚落示意</div><div id=tag><div style="text-align:center;font-size:17px;margin-bottom:12px"><span id=north style="display:inline-block">↑</span> 北</div>● <span style="color:#ff9d85">共軍</span>　● <span style="color:#9dd6ff">國軍</span></div>
@@ -87,7 +79,7 @@ aside{position:absolute;inset:10% auto auto max(15vw,235px);padding:0;margin:0;m
 <label>海面材質<select id=surface><option value=live>動態海面</option><option value=simple>基礎海面</option></select></label>
 <label>近岸水色<input type=checkbox checked data-env=coastalDepth></label>
 <label>波浪<input type=checkbox checked data-env=oceanMotion></label>
-<label>日光反射<input type=checkbox checked data-env=sunGlint></label></details><div id="study"><button id="preview64" disabled>1:04 美術對照</button><span hidden>觀音亭山　1:04</span><button id="before64" hidden>舊版</button><button id="after64" hidden>PBR＋立體樹木</button><button hidden id="close64">結束對照</button></div><footer><section><button id=play>▶ 播放</button><time></time><input id=seek type=range min=0 max=120 step=.01 value=0 aria-label="戰況時間"><select aria-label=速度><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select><button id=sound>靜音</button><button id=reset>重播</button></section><nav></nav><div id=credit>© OpenStreetMap contributors · Mapzen / USGS · <span id=source>地景重建</span> ｜ 戰況示意</div>　<a style="color:#dec291" href="https://www.mnd.gov.tw/EN/File/51284#page=61" target="_blank">戰史參考</a><span id=tools>左鍵旋轉　右鍵拖移　滾輪縮放</span></footer>
+<label>日光反射<input type=checkbox checked data-env=sunGlint></label></details><footer><section><button id=play>▶ 播放</button><time></time><input id=seek type=range min=0 max=120 step=.01 value=0 aria-label="戰況時間"><select aria-label=速度><option value=".5">0.5×</option><option selected value="1">1×</option><option value="2">2×</option></select><button id=sound>靜音</button><button id=reset>重播</button></section><nav></nav><div id=credit>© OpenStreetMap contributors · Mapzen / USGS · <span id=source>地景重建</span> ｜ 戰況示意</div>　<a style="color:#dec291" href="https://www.mnd.gov.tw/EN/File/51284#page=61" target="_blank">戰史參考</a><span id=tools>左鍵旋轉　右鍵拖移　滾輪縮放</span></footer>
 
 
 

@@ -374,8 +374,6 @@ export function startReplay(win, data, onFailure) {
     );
   }
   const study = { value: true };
-  let comparing = false,
-    savedRings = true;
   let footing = height,
     land;
   const maps = [];
@@ -848,27 +846,6 @@ export function startReplay(win, data, onFailure) {
     ready = true;
     render();
     await rebuild.onclick();
-    $("#preview64").disabled = false;
-    $("#preview64").onclick = async () => {
-      cancelAnimationFrame(frame);
-      playing = false;
-      silence();
-      if (modern.value) {
-        modern.value = false;
-        switchLayer();
-      }
-      if (!colour.value) await rebuild.onclick();
-      overview = false;
-      flat = false;
-      manual = false;
-      $("#view").textContent = "全域視角";
-      $("#flat").textContent = "平面圖";
-      cinema.switchMode(true);
-      time = storyTime(64);
-      savedRings = $("#unitRings").checked;
-      setComparison(true);
-      render();
-    };
   }
 
   // Small tileable procedural swatches keep the existing models usable without external assets.
@@ -2775,40 +2752,7 @@ export function startReplay(win, data, onFailure) {
     last = 0,
     frame;
   const shade = $("#hud").style;
-  function setComparison(next) {
-    comparing = next !== null;
-    study.value = next !== false;
-    $("#preview64").hidden = comparing;
-    for (const el of document.querySelectorAll("#study>:not(#preview64)"))
-      el.hidden = !comparing;
-    $("#after64").setAttribute("aria-pressed", String(study.value));
-    $("#before64").setAttribute("aria-pressed", String(next === false));
-    const rings = $("#unitRings");
-    rings.disabled = comparing;
-    rings.checked = comparing ? false : savedRings;
-    for (const m of unitRingMaterials) m.visible = rings.checked;
-  }
-  $("#before64").onclick = () => {
-    setComparison(false);
-    render();
-  };
-  $("#after64").onclick = () => {
-    setComparison(true);
-    render();
-  };
-  $("#close64").onclick = () => {
-    setComparison(null);
-    render();
-  };
   function render() {
-    if (
-      comparing &&
-      (playing ||
-        !cinema.active ||
-        Math.abs(screenTime(time) - 64) > 0.01 ||
-        !land?.group.visible)
-    )
-      setComparison(null);
     if (!ready) return;
     let stage = Math.min(
         10,
