@@ -978,6 +978,23 @@ export async function landscape(
   }
   const roadsideCount = plants.length - beforeRoads;
   plants.length = kept;
+  // Keep scattered trees inland. Use the remaining shoreline locations for low shrubs.
+  const shrubs = plants.filter(([x, , z], i) => coastal(x, z) || i % 3 === 0);
+  function coastal(x, z) {
+    return (
+      rimPixels[
+        4 * (Math.floor((x + 2048) / 2) + 2048 * Math.floor((z + 2048) / 2)) + 3
+      ] > 18
+    );
+  }
+  let survivors = 0;
+  for (const tree of plants) {
+    const [x, , z] = tree;
+    const draw = Math.sin(x * 31.4 + z * 16.2) * 9357.6;
+    if (draw - Math.floor(draw) < (coastal(x, z) ? 0.017 : 0.145))
+      plants[survivors++] = tree;
+  }
+  plants.length = survivors;
   const crops = [
     [sheet, 24, 124, 315, 413],
     [sheet, 343, 13, 349, 523],
@@ -1103,9 +1120,9 @@ export async function landscape(
   group.add(trees);
   // A low, broad crown with no exposed trunk for the undergrowth.
   const brushGeo = geo.clone();
-  const brush = new T.InstancedMesh(brushGeo, mat, plants.length);
+  const brush = new T.InstancedMesh(brushGeo, mat, shrubs.length);
   const tint = new T.Color(0xf2ffab).multiplyScalar(2.05);
-  plants.forEach(([x, y, z, id, h], i) => {
+  shrubs.forEach(([x, y, z, id, h], i) => {
     const xx = x + 1.46 * Math.cos(i * 2.4),
       zz = z + 1.46 * Math.sin(i * 2.4);
     const floor = ground.surface(xx, zz);
@@ -1121,6 +1138,15 @@ export async function landscape(
     brush.setMatrixAt(i, dummy.matrix);
     brush.setColorAt(i, tint);
   });
+  brushGeo.setAttribute(
+    "tile",
+    new T.InstancedBufferAttribute(
+      new Float32Array(
+        shrubs.flatMap((p) => [p[3] % 2, 1 - Math.floor(p[3] / 2)]),
+      ),
+      2,
+    ),
+  );
   group.add(brush);
 
   // Keep distant forests on the atlas. The same tile centres drive both representations.

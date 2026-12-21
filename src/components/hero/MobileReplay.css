@@ -1,0 +1,101 @@
+.mobile-replay {
+  background: #101b1c;
+  color: #eee5ce;
+  border-bottom: 1px solid #544b39;
+  font-size: 14px;
+}
+.mobile-replay .mr-views {
+  display: flex;
+  gap: 5px;
+  padding: 8px 12px;
+  background: #172320;
+}
+.mobile-replay button,
+.mobile-replay select {
+  color: inherit;
+  font: inherit;
+  border: 1px solid #766747;
+  border-radius: 4px;
+  background: #192522;
+  min-height: 42px;
+  padding: 4px 10px;
+}
+.mobile-replay button {
+  flex: 1;
+  font-weight: 600;
+}
+.mobile-replay button[aria-pressed="true"] {
+  color: #191913;
+  background: #e9cd94;
+  border-color: #e9cd94;
+}
+.mobile-replay video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/9;
+  max-height: 78svh;
+  object-fit: contain;
+  background: #060e13;
+}
+.mobile-replay video:fullscreen {
+  max-height: none;
+}
+.mobile-replay .mr-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 12px;
+  flex-wrap: wrap;
+}
+.mobile-replay select {
+  padding: 4px;
+  font-size: 16px;
+}
+.mobile-replay summary {
+  color: #ddc497;
+  cursor: pointer;
+  padding: 10px 0;
+  font-size: 13px;
+}
+.mobile-replay details[open],
+.mobile-replay .mr-error {
+  width: 100%;
+}
+.mobile-replay details div {
+  font-size: 12px;
+  line-height: 1.7;
+  padding-bottom: 8px;
+  color: #c5c5ba;
+}
+.mobile-replay a {
+  color: #e8c78b;
+  text-decoration: underline;
+}
+
+.mr-downloads {
+  padding: 12px 4%;
+  background: #19241f;
+  color: #eee4ce;
+  font-size: 14px;
+}
+.mr-downloads summary {
+  cursor: pointer;
+  color: #ebcc94;
+}
+.mr-downloads nav {
+  display: flex;
+  gap: 24px;
+  padding: 16px 0;
+}
+.mr-downloads a {
+  color: #ebcc94;
+  text-decoration: underline;
+}
+.mr-notes {
+  max-width: 70em;
+  line-height: 1.8;
+}
+.mr-notes p {
+  margin: 0.7em 0;
+}

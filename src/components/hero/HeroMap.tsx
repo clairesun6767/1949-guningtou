@@ -1,3 +1,4 @@
+import { MobileReplay, HistoryNotes } from "./MobileReplay";
 import { useEffect, useRef, useState } from "react";
 import HistoricalMapExperience from "../map/HistoricalMapExperience";
 import layout from "./homeReplay.html?raw";
@@ -11,6 +12,18 @@ export default function HeroMap({
   base = "/1949-guningtou",
   lang = "zh-tw",
 }: Props) {
+  // Select once so turning a phone sideways does not unload the movie.
+  const [mobile] = useState(
+    () =>
+      window.matchMedia(
+        "(max-width: 820px), (pointer: coarse) and (hover: none)",
+      ).matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent),
+  );
+  if (mobile) return <MobileReplay base={base} lang={lang} />;
+  return <DesktopReplay base={base} lang={lang} />;
+}
+
+function DesktopReplay({ base, lang }: Required<Props>) {
   const [replay, setReplay] = useState(lang === "zh-tw");
   const [frame, setFrame] = useState<Window | null>(null);
   const fallback = useRef(false);
@@ -73,6 +86,21 @@ export default function HeroMap({
       ) : (
         <HistoricalMapExperience base={base} lang={lang} compact />
       )}
+      <details className="mr-downloads">
+        <summary>下載影片與推演史料</summary>
+        <nav aria-label="下載 MP4 影片">
+          {["immersive", "flat", "angle"].map((v, i) => (
+            <a
+              key={v}
+              download={"Guningtou-" + v + ".mp4"}
+              href={base + "/media/replay/" + v + ".mp4"}
+            >
+              {["沉浸", "平面", "45°"][i]} · MP4
+            </a>
+          ))}
+        </nav>
+        <HistoryNotes />
+      </details>
     </section>
   );
 }

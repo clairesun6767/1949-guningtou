@@ -1,3 +1,4 @@
+import { createContextLayer } from "./ReplayContext.js";
 import { landscape, pursuitRoad } from "./homeReplayLandscape.js";
 import { navalAction, shoreSurface, boatHits } from "./homeReplayNaval.js";
 import { whiteFlag, rifleFire, grip } from "./homeReplayDetail.js";
@@ -915,6 +916,7 @@ export function startReplay(win, data, onFailure) {
     o.scale.setScalar(size);
     fleet.push({ o, x, z });
   }
+  const vessel = (i) => [0.84, 1.12, 0.94, 1.18, 0.78][i % 5];
   const boatScale = 0.6;
   const departureOffsets = [
     [-37, -37, -37, -35, -32],
@@ -1654,6 +1656,17 @@ export function startReplay(win, data, onFailure) {
     [270, -635],
     [X(118.42), Z(24.603)],
   ];
+  const contextLayer = createContextLayer({
+    doc: document,
+    scene,
+    camera,
+    renderer,
+    starts,
+    ring: data.kinmen,
+    ground: (x, z) => footing.surface?.(x, z),
+    units: moving,
+    beach,
+  });
   const lanes = starts.map(([x, z], i) =>
     curve([
       [x, z],
@@ -2192,7 +2205,8 @@ export function startReplay(win, data, onFailure) {
       o.rotation.y = Math.atan2(dir.x, dir.z);
       o.rotation.z = s < 23 ? 0 : retreat * 0.25;
       o.scale.setScalar(
-        boatScale *
+        vessel(i) *
+          boatScale *
           0.56 *
           (cinema.active ? 1.57 : 4.35 * (halfNow / wideNow) ** 1.15) *
           (1 - smooth((s - 45) / 8)),
@@ -2206,7 +2220,7 @@ export function startReplay(win, data, onFailure) {
           damage = smooth((s - 68.35 - i * 0.43) / 1.8);
         o.visible = true;
         o.position.set(x, 1 - sink - damage * 1.8, -210 + (202 + beach(x)) * p);
-        o.scale.setScalar(0.5768);
+        o.scale.setScalar(0.5768 * vessel(i));
         o.rotation.set(
           0.05 * damage,
           0.12 * (i - 1),
@@ -2651,9 +2665,9 @@ export function startReplay(win, data, onFailure) {
           : T.MathUtils.lerp(Math.atan2(slope, 1), boat.rotation.y, board);
         man.scale.setScalar(
           second
-            ? ((1 + disembark) * 0.84 * 0.52 * 0.5768) / 0.8792
+            ? ((1 + disembark) * 0.84 * 0.52 * 0.5768 * vessel(k)) / 0.8792
             : 0.84 *
-                T.MathUtils.lerp(1, 0.52 * boatScale, board) *
+                T.MathUtils.lerp(1, 0.52 * boatScale * vessel(k), board) *
                 (1 - smooth((s - 15.4) / 0.6)),
         );
         const rifle = man.children[7];
@@ -2913,6 +2927,7 @@ export function startReplay(win, data, onFailure) {
     score(time);
     updateSky();
     if (!cinema.active) layout();
+    contextLayer.update(screenTime(time), cinema.active, overview);
     cinema.draw(
       time,
       camera,
@@ -3062,6 +3077,7 @@ export function startReplay(win, data, onFailure) {
         for (const m of [o.material].flat()) m.dispose();
       }
     });
+    contextLayer.dispose();
     contact.dispose();
     sun.shadow.dispose();
     renderer.dispose();
