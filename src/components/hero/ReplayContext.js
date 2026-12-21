@@ -90,16 +90,63 @@ function miniature(kind) {
   return root;
 }
 
+// 民裕輪 silhouette, merchant transport reconstruction, no verified plans.
+function transport() {
+  const root = new T.Group();
+  root.name = "民裕輪（商輪外形示意）";
+  function add(geo, c, x, y, z) {
+    const m = new T.Mesh(
+      geo,
+      new T.MeshStandardMaterial({ color: c, roughness: 0.8 }),
+    );
+    m.position.set(x, y, z);
+    root.add(m);
+    return m;
+  }
+  const box = (x, y, z, w, h, d, c) =>
+    add(new T.BoxGeometry(w, h, d), c, x, y, z);
+  const outline = new T.Shape();
+  outline.moveTo(-61, 0);
+  outline.bezierCurveTo(-59, -13, -48, -11, -33, -11);
+  outline.lineTo(35, -11);
+  outline.quadraticCurveTo(53, -8, 65, 0);
+  outline.quadraticCurveTo(53, 8, 35, 11);
+  outline.lineTo(-33, 11);
+  outline.bezierCurveTo(-48, 11, -59, 13, -61, 0);
+  for (const [y, depth, c] of [
+    [9, 13, 0x353c44],
+    [10, 1, 0xad8864],
+  ]) {
+    add(
+      new T.ExtrudeGeometry(outline, { depth, bevelEnabled: false }),
+      c,
+      0,
+      y,
+      0,
+    ).rotation.x = Math.PI / 2;
+  }
+  box(-3, 14, 0, 38, 8, 18, 0xe9dfc8);
+  box(7, 20, 0, 15, 5, 16, 0xf8efd7);
+  for (let i = -2; i <= 2; i++) box(7 + i * 2.7, 21, 0, 1.6, 2, 16.3, 0x243446);
+  for (const s of [-1, 1]) {
+    box(36 * s, 11, 0, 20, 2, 12, 0x83644b);
+    box(35 * s, 23, 0, 1.3, 27, 1.3, 0x574739);
+    box(27 * s, 20, 0, 1, 22, 1, 0x9a8267).rotation.z = s * 0.86;
+  }
+  for (const [y, h, c] of [
+    [25, 15, 0xb04e32],
+    [33, 4, 0x252529],
+  ])
+    add(new T.CylinderGeometry(3, 3, h, 16), c, -10, y, 0);
+  return root;
+}
 export function createContextLayer({
   doc,
   scene,
-  camera,
-  renderer,
   starts,
-  ring,
   ground,
-  units,
   beach,
+  fleet,
 }) {
   const pad = doc.createElement("canvas"),
     g = pad.getContext("2d");
@@ -108,235 +155,210 @@ export function createContextLayer({
   const host = doc.createElement("div");
   host.attachShadow({ mode: "open" }).append(pad);
   doc.body.append(host);
-  const kinds = [105, 75, 57, 81, 60, 107];
-  const guns = kinds.map(miniature);
-  const entries = [];
-  function assign(kind, name, x, z, size, unit = null) {
-    const obj = guns[kinds.indexOf(kind)].clone();
-    obj.name = name + " · " + kind;
-    obj.scale.setScalar(size);
-    obj.rotation.y = -1.1;
-    scene.add(obj);
-    entries.push({ obj, x, z, unit });
+  const style = doc.createElement("style");
+  style.textContent =
+    ".island-shot .pin,.island-shot #fieldLabels{display:none!important}";
+  doc.head.append(style);
+  const ship = transport();
+  ship.position.set(843, 0, 916);
+  ship.rotation.y = 0.22;
+  scene.add(ship);
+  const posts = [
+    ["瓊林", 105, 553, 320, 236],
+    ["沙美", 105, 832, 32, 224],
+    ["料羅方向", 75, 927, 610, 210],
+    ["201師", 75, 365, 231, 411],
+    ["201師", 57, 389, 230, 411],
+    ["湖尾", 81, 303, 249, 289],
+    ["安岐", 60, 223, 183, 236],
+    ["砲14團", 107, 212, 198, 236],
+    ["林厝", 75, 155, 119, 220],
+    ["第25軍", 75, 880, 180, 245],
+    ["第19軍", 75, 551, 354, 240],
+  ].map(([name, type, x, z, tx], i) => {
+    const gun = miniature(type),
+      tz = beach(tx) - 5;
+    gun.name = name + " · " + type;
+    gun.scale.setScalar(i < 3 ? 3 : 1.48);
+    gun.rotation.y = Math.atan2(tz - z, x - tx);
+    scene.add(gun);
+    return { name, gun, x, z, tx, tz };
+  });
+  function prepare(t) {
+    ship.visible = t >= 79.8 && t < 96;
+    for (const { gun, x, z } of posts)
+      gun.position.set(x, ground(x, z) ?? 0, z);
   }
-  for (const [name, x, z] of [
-    ["瓊林", 553, 320],
-    ["沙美", 832, 32],
-  ])
-    assign(105, name + "（假設）", x, z, 3);
-  assign(107, "砲14團／配屬201師", 212, 198, 1.8);
-  assign(75, "第25軍", 880, 180, 1.8);
-  assign(75, "第19軍", 551, 354, 1.7);
-  for (const u of units) {
-    const name = u.tag.el.textContent;
-    if (u.enemy || !/(201師|118師|14師)/.test(name)) continue;
-    assign(name.includes("201") ? 75 : 81, name, 14, 10, 1.45, u);
-    assign(name.includes("14師") ? 60 : 57, name, -14, 11, 1.18, u);
-  }
-  // Reuse the scene renderer once to photograph each model for the map key.
-  const portraits = [];
-  const studio = new T.Scene(),
-    lens = new T.OrthographicCamera(-3.4, 3.4, 2, -2, 0.1, 50);
-  const key = new T.DirectionalLight(0xffedcd, 3);
-  key.position.set(-4, 8, 5);
-  studio.add(key, new T.HemisphereLight(0xffffff, 0xc5a881, 1.6));
-  studio.background = new T.Color(0x102429);
-  lens.position.set(-3, 3, 8);
-  lens.lookAt(0, 1, 0);
-  const old = renderer.getSize(new T.Vector2());
-  renderer.setSize(300, 176, false);
-  for (const gun of guns) {
-    studio.add(gun);
-    renderer.render(studio, lens);
-    const pic = doc.createElement("canvas");
-    pic.width = 300;
-    pic.height = 176;
-    pic.getContext("2d").drawImage(renderer.domElement, 0, 0, 300, 176);
-    portraits.push(pic);
-    studio.remove(gun);
-  }
-  renderer.setSize(old.x, old.y, false);
-  const gold = "#ffdc95",
-    blue = "#88d9ff",
-    white = "#fff6dc";
-  function line(points, c, dash = []) {
-    g.beginPath();
-    for (const [x, y] of points) g.lineTo(x, y);
-    g.strokeStyle = c;
-    g.lineWidth = 2;
-    g.setLineDash(dash);
-    g.stroke();
-    g.setLineDash([]);
-  }
-  function dot(x, y, r, c) {
-    g.beginPath();
-    g.arc(x, y, r, 0, Math.PI * 2);
-    g.fillStyle = c;
-    g.fill();
-  }
-  function label(title, x, y, c = white, size = 16) {
-    g.font = "600 " + size + "px system-ui";
-    g.fillStyle = c;
-    g.fillText(title, x, y);
-  }
-  function panel(w, h) {
-    g.fillStyle = "rgba(8,24,29,.93)";
-    g.fillRect(0, 0, w, h);
-    g.fillStyle = gold;
-    g.fillRect(0, 0, 3, h);
-  }
-  function map() {
-    g.beginPath();
-    for (const [lon, lat] of ring)
-      g.lineTo(...xy((lon - 118.289) / 0.000149, (24.4841 - lat) / 0.0000912));
-    g.fillStyle = "#53604b";
-    g.fill();
-    g.strokeStyle = "#bfba8d";
-    g.lineWidth = 1;
-    g.stroke();
-  }
-  const xy = (x, z) => [15 + (x + 80) * 0.226, 94 + z * 0.132];
-  return {
-    update(t, immersive, overview) {
-      const w = pad.clientWidth,
-        h = pad.clientHeight;
-      if (pad.width !== w || pad.height !== h) {
-        pad.width = w;
-        pad.height = h;
-      }
-      g.clearRect(0, 0, w, h);
-      const demo = t >= 37 && t < 47;
-      for (const { obj, x, z, unit } of entries) {
-        const a = x + (unit?.group.position.x || 0),
-          b = z + (unit?.group.position.z || 0);
-        obj.visible = unit
-          ? unit.group.visible
-          : obj.name.includes("假設")
-            ? demo
-            : t > 16 && t < 87;
-        if (obj.visible) {
-          const y = ground(a, b);
-          if (!Number.isFinite(y)) obj.visible = false;
-          else obj.position.set(a, y, b);
-        }
-      }
-      const k = Math.min(1.3, w / 1120, h / 620);
+  function draw(t, cam, immersive, overview, pan) {
+    const w = doc.body.clientWidth,
+      h = doc.defaultView.innerHeight,
+      d = Math.min(2, doc.defaultView.devicePixelRatio);
+    const wide = pan > 0.72;
+    doc.body.classList.toggle("island-shot", wide);
+    if (pad.width !== Math.floor(w * d) || pad.height !== Math.floor(h * d)) {
+      pad.width = w * d;
+      pad.height = h * d;
+    }
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h);
+    const gold = "#ffda80";
+    function project(x, z, y = 1) {
+      const p = new T.Vector3(x, y, z).multiply(scene.scale).project(cam);
+      return p.z > 1 || p.z < -1
+        ? null
+        : [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2];
+    }
+    function label(txt, x, y, c = gold) {
       g.save();
-      if (t < 15) {
-        if (!immersive && (t < 8 || overview)) {
-          const project = ([x, z]) => {
-            const p = new T.Vector3(x, 2, z)
-              .multiply(scene.scale)
-              .project(camera);
-            return [((1 + p.x) * w) / 2, ((1 - p.y) * h) / 2];
-          };
-          const target = [530, 225];
-          for (const [i, a] of starts.entries()) {
-            const bend = [
+      g.font = "600 " + Math.max(12, Math.min(16, w / 90)) + "px sans-serif";
+      g.textAlign = "center";
+      g.shadowColor = "#111";
+      g.shadowBlur = 4;
+      g.lineWidth = 3;
+      g.strokeStyle = "#111a";
+      g.strokeText(txt, x, y);
+      g.fillStyle = c;
+      g.fillText(txt, x, y);
+      g.restore();
+    }
+    if (t < 15.8) {
+      g.save();
+      g.strokeStyle = gold;
+      g.lineWidth = 1.8;
+      g.shadowColor = "#131311";
+      g.shadowBlur = 3;
+      g.setLineDash([7, 6]);
+      if (immersive) {
+        const b = fleet[7].o.position;
+        const a = project(b.x, b.z, 2),
+          end = project(530, 225);
+        const crossing = t >= 10.5;
+        const x = crossing
+            ? w * 0.68
+            : a
+              ? T.MathUtils.clamp(a[0], w * 0.23, w * 0.77)
+              : w * 0.5,
+          y = crossing
+            ? h * 0.68
+            : a
+              ? T.MathUtils.clamp(a[1], h * 0.48, h * 0.8)
+              : h * 0.72;
+        const ex = crossing
+            ? w * 0.92
+            : end
+              ? T.MathUtils.clamp(end[0], w * 0.07, w * 0.93)
+              : w * 0.86,
+          ey = crossing
+            ? h * 0.4
+            : end
+              ? T.MathUtils.clamp(end[1], h * 0.26, h * 0.49)
+              : h * 0.4;
+        g.beginPath();
+        g.moveTo(x, y);
+        g.lineTo(ex, ey);
+        g.stroke();
+        label("原定航道往瓊林", (x + ex) / 2, (y + ey) / 2 - 10);
+      } else if (t < 9 || overview) {
+        for (const [i, a] of starts.entries()) {
+          const points = [
+            a,
+            [
               [170, -215],
               [425, -214],
               [580, -520],
-            ][i];
-            line(
-              [a, bend, [490 + i * 35, 114], target].map(project),
-              gold,
-              [7, 6],
-            );
+            ][i],
+            [490 + i * 35, 114],
+            [530, 225],
+          ];
+          g.beginPath();
+          for (const pt of points) {
+            const p = project(...pt);
+            if (p) g.lineTo(...p);
           }
-          const [x, y] = project(target);
-          dot(x, y, 4, gold);
-          g.fillStyle = "#091820e8";
-          g.fillRect(x + 6, y - 22, 127, 27);
-          label("瓊林方向・假設", x + 12, y - 3, gold, 15);
+          g.stroke();
         }
-        g.translate(18 * k, h * 0.59);
-        g.scale(k, k);
-        panel(356, 85);
-        label("東北風  ↙  西南", 14, 24, blue, 17);
-        label("史載三路分區登陸，東路預定往瓊口、后沙。", 14, 49, white, 14);
-        label("三路同赴瓊林為假設，地圖以金色虛線示意。", 14, 71, gold, 14);
-      } else if (demo || (t >= 79 && t < 86)) {
-        g.translate(16 * k, h * 0.255);
-        g.scale(k, k);
-        panel(336, 277);
-        map();
-        if (demo) {
-          label("假設推演  /  105 公厘榴彈砲", 14, 25, gold);
-          label("沙美、瓊林向灘頭船隻射擊，尚待查證。", 14, 48, white, 14);
-          g.drawImage(
-            portraits[0],
-            12 + 4 * Math.exp(-((t - 37) % 1.5) * 8),
-            166,
-            156,
-            92,
-          );
-          label("附件所列配屬", 177, 195, gold, 14);
-          label("砲兵第14團", 177, 219);
-          label("第18軍砲兵營", 177, 243);
-          for (const [i, [name, x, z]] of [
-            ["瓊林", 553, 320],
-            ["沙美", 832, 32],
-          ].entries()) {
-            const [a, b] = xy(x, z),
-              [c, d] = xy(245 + i * 145, beach(245 + i * 145) - 8);
-            const phase = ((t - 37 + i * 1.24) % 3) / 3;
-            dot(a, b, 4, blue);
-            label(name, a + 6, b + 6, white, 14);
-            const path = (u) => [
-              a + (c - a) * u,
-              b + (d - b) * u - 24 * Math.sin(u * Math.PI),
-            ];
-            line(
-              Array.from({ length: 25 }, (_, j) => path(j / 24)),
-              gold,
-              [3, 5],
-            );
-            if (phase < 0.8) dot(...path(phase / 0.8), 3, gold);
-            else dot(c, d, 3 + (phase - 0.8) * 28, "#ffad4c");
-          }
-          label("北岸船群", 16, 83, gold, 14);
-        } else {
-          label("10月25日黃昏  /  第十二兵團", 14, 26, gold);
-          const [x, y] = xy(902, 875);
-          dot(x, y, 5, blue);
-          label("料羅灣", x - 66, y + 3);
-          label("胡璉乘民裕輪抵灣，因風浪滯留海上。", 13, 246, white, 14);
-          label("26 日清晨轉往水頭登岸。", 13, 265, white, 14);
-        }
-      } else {
-        const info =
-          t >= 17 && t < 23
-            ? [2, "201 師／第18軍　57 公厘戰防砲"]
-            : t >= 26 && t < 33
-              ? [1, "201 師／第25、19軍　75 公厘山砲"]
-              : t >= 61 && t < 67
-                ? [5, "砲14團配屬201師　4.2 吋重迫擊砲"]
-                : t >= 67 && t < 72
-                  ? [3, "118 師　81 公厘迫擊砲"]
-                  : t >= 72 && t < 77
-                    ? [4, "14 師　60 公厘迫擊砲"]
-                    : null;
-        if (info) {
-          g.translate(14 * k, h * 0.61);
-          g.scale(k, k);
-          panel(436, 92);
-          g.drawImage(portraits[info[0]], 5, 3, 143, 84);
-          label(info[1], 148, 37, white, 14);
-          label(
-            info[0] === 5
-              ? "參戰者回憶・西埔頭煙幕支援"
-              : "依附件配置・型式示意",
-            148,
-            65,
-            gold,
-            14,
-          );
-        }
+        const p = project(530, 130);
+        if (p) label("原定航道往瓊林", p[0] - 50, p[1] - 30);
       }
+      g.setLineDash([]);
+      g.translate(
+        w * (immersive ? (t >= 10.5 ? 0.48 : 0.128) : 0.16),
+        h * (immersive ? (t >= 10.5 ? 0.61 : 0.455) : 0.59),
+      );
+      for (let j = -1; j <= 1; j++) {
+        g.beginPath();
+        g.moveTo(18 - j * 4, j * 7);
+        g.lineTo(-14 + Math.abs(j) * 6, j * 7);
+        g.bezierCurveTo(-23, j * 7, -20, j * 7 - 8, -15, j * 7 - 5);
+        g.stroke();
+      }
+      label("東北季風影響偏離航道", 0, 31);
       g.restore();
-    },
+    }
+    if (!wide && (t < 16 || t > 36)) return;
+    for (const [i, { gun, x, z, tx, tz, name }] of posts.entries()) {
+      if (wide ? i > 2 || (i === 2 && !ship.visible) : i < 3 || i > 7) continue;
+      const a = project(x, z, gun.position.y + 3),
+        b = project(tx, tz, 2);
+      if (!a || !b) continue;
+      if (wide) label(name, a[0], a[1] + 17);
+      const progress = (t * 0.51 + i * 0.37) % 1,
+        u = Math.min(1, progress / 0.71);
+      function arc(v) {
+        return [
+          a[0] + (b[0] - a[0]) * v,
+          a[1] + (b[1] - a[1]) * v - (wide ? h * 0.44 : 36) * v * (1 - v),
+        ];
+      }
+      g.save();
+      g.beginPath();
+      for (let j = 0; j <= 32; j++) g.lineTo(...arc((u * j) / 32));
+      g.lineWidth = wide ? 1.7 : 1;
+      g.shadowColor = "#81451d";
+      g.shadowBlur = 3;
+      g.strokeStyle = gold;
+      g.globalAlpha = (wide ? 1 : 0.44) * (1 - u * 0.5);
+      g.stroke();
+      const [px, py] = arc(u);
+      const f = Math.max(0, (progress - 0.71) / 0.29),
+        r = f ? (wide ? 10 : 5) + f * 21 : 3;
+      g.globalAlpha = 1 - f;
+      const halo = g.createRadialGradient(px, py, 0, px, py, r);
+      halo.addColorStop(0, "#fffde0");
+      halo.addColorStop(0.3, "#ffbc3a");
+      halo.addColorStop(1, "#fa490000");
+      g.fillStyle = halo;
+      g.fillRect(px - r, py - r, 2 * r, 2 * r);
+      if (f)
+        for (let j = 0; j < 6; j++) {
+          g.fillStyle = "#433d3966";
+          g.beginPath();
+          g.arc(
+            px + Math.sin(j * 5) * 12 * f,
+            py - f * (20 + j * 5),
+            f * (6 + j),
+            0,
+            7,
+          );
+          g.fill();
+        }
+      g.restore();
+    }
+    if (wide) {
+      const p = project(221, beach(221));
+      if (p) label("古寧頭", p[0] - 42, p[1] - 18, "#fff");
+      const s = project(843, 916, 20);
+      if (ship.visible && s)
+        label("民裕輪 · 第12兵團", s[0] + 105, s[1], "#fff");
+    }
+  }
+  return {
+    prepare,
+    draw,
     dispose() {
       host.remove();
+      style.remove();
+      doc.body.classList.remove("island-shot");
     },
   };
 }

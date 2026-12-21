@@ -1582,7 +1582,7 @@ export function startReplay(win, data, onFailure) {
       4,
       "24 日夜至 25 日凌晨",
       "渡海偏航",
-      "東北風與海流打散船隊。各路往金門北岸靠近，登陸範圍集中在古寧頭至嚨口一帶。",
+      "各路往金門北岸靠近，登陸範圍集中在古寧頭至嚨口一帶。",
     ],
     [
       16,
@@ -1659,12 +1659,9 @@ export function startReplay(win, data, onFailure) {
   const contextLayer = createContextLayer({
     doc: document,
     scene,
-    camera,
-    renderer,
     starts,
-    ring: data.kinmen,
+    fleet,
     ground: (x, z) => footing.surface?.(x, z),
-    units: moving,
     beach,
   });
   const lanes = starts.map(([x, z], i) =>
@@ -2842,6 +2839,17 @@ export function startReplay(win, data, onFailure) {
       half += navalView * 98;
     }
 
+    const seconds = screenTime(time);
+    const pan =
+      overview || (!cinema.active && manual) || (cinema.active && cinema.free)
+        ? 0
+        : smooth((seconds - 36) / 1.6) * (1 - smooth((seconds - 45) / 1.6)) +
+          smooth((seconds - 78) / 1.4) * (1 - smooth((seconds - 84.3) / 1.5));
+    cx += (590 - cx) * pan;
+    cz += (370 - cz) * pan;
+    half += (Math.max(flat ? 790 : 625, 840 / camera.aspect) - half) * pan;
+    yaw *= 1 - pan;
+    if (!flat) angle += (0.7 - angle) * pan;
     blend.value = lift * 0.96;
     cartLayer.tick(1, blend.value > 0.85 ? 0 : 1);
     cz *= scene.scale.z;
@@ -2927,15 +2935,14 @@ export function startReplay(win, data, onFailure) {
     score(time);
     updateSky();
     if (!cinema.active) layout();
-    contextLayer.update(screenTime(time), cinema.active, overview);
-    cinema.draw(
-      time,
-      camera,
-      atmosphere,
-      tideDrop,
-      minute,
-      land,
-      screenTime(time),
+    contextLayer.prepare(seconds);
+    cinema.draw(time, camera, atmosphere, tideDrop, minute, land, seconds, pan);
+    contextLayer.draw(
+      seconds,
+      cinema.active ? cinema.camera : camera,
+      cinema.active,
+      overview,
+      pan,
     );
     $("#chapter").textContent = "10/" + (24 + Math.floor(minute / 1440));
     $("#hour").textContent =

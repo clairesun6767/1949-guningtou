@@ -53,14 +53,14 @@ export function HistoryNotes() {
         <a href="https://www.kmdn.gov.tw/1117/1271/1274/214353?cprint=pt">
           岳天口述紀錄
         </a>
-        提到增援的105公厘野砲在馬山向大、小嶝射擊，後移沙美。片中沙美、瓊林榴砲射船為假設推演。其餘砲型與配屬依《國軍參戰部隊火砲配置明細》示意。
+        提到增援的105公厘野砲在馬山向大、小嶝射擊，後移沙美。沙美、瓊林與料羅方向的砲位、火線及落點均為假設推演。其餘砲型與配屬依《國軍參戰部隊火砲配置明細》示意。
       </p>
       <p>
         <a href="https://www.mnd.gov.tw/EN/File/51284#page=73">
           第十二兵團司令官抵料羅灣
         </a>
         與<a href="https://www.mnd.gov.tw/en/File/51284#page=36">轉水頭登岸</a>
-        分屬兩天。植被疏密參考
+        分屬兩天。民裕輪採商輪外形示意，船型尚待考證。植被疏密參考
         <a href="https://forestry.kinmen.gov.tw/cp.aspx?n=6A52EF026D288C8D">
           金門縣林務所沿革
         </a>

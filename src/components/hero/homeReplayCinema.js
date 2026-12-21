@@ -588,7 +588,7 @@ export function createCinema({
     $("#cinema").setAttribute("aria-pressed", String(on));
   }
   const world = (p) => p.clone().multiply(scene.scale);
-  function guide(s) {
+  function guide(s, pan) {
     const target = V(),
       offset = V();
     let title;
@@ -679,6 +679,14 @@ export function createCinema({
       offset.set(26, 34, -76);
       if (s > 83) offset.multiplyScalar(1 - 0.31 * smooth((s - 83) / 2.8));
       title = s < 70 ? "夜間增援" : "北山";
+    }
+    if (pan > 0) {
+      target.lerp(world(V(590, 0, 385)), pan);
+      offset.lerp(
+        V(0, 1560, 900).multiplyScalar(Math.max(1, 1.55 / camera.aspect)),
+        pan,
+      );
+      if (pan > 0.5) title = "全島砲火示意";
     }
     $("#lens").textContent = free ? "自由視角" : title;
     if (!free) {
@@ -915,12 +923,21 @@ export function createCinema({
     for (const [name, el] of labels) if (!shown.has(name)) el.hidden = true;
   }
 
-  function draw(s, baseCamera, atmosphere, drop, minute, land, seconds) {
+  function draw(
+    s,
+    baseCamera,
+    atmosphere,
+    drop,
+    minute,
+    land,
+    seconds,
+    pan = 0,
+  ) {
     uniforms.drop.value = drop;
     root.visible = active;
     atmosphere.visible = !active;
     if (active) {
-      guide(s);
+      guide(s, pan);
       annotate(s);
     }
     fleet.forEach(({ o }, i) =>
@@ -1033,6 +1050,7 @@ export function createCinema({
     const fleetView =
       smooth((seconds - 51) / 2) * (1 - smooth((seconds - 61.4) / 1.5));
     mist.density =
+      (1 - 0.985 * pan) *
       (0.0027 + 0.0031 * key) *
       u.haze.value *
       (1 - 0.94 * smooth((seconds - 108) / 4)) *
@@ -1056,6 +1074,10 @@ export function createCinema({
   }
   return {
     draw,
+    camera,
+    get free() {
+      return free;
+    },
     switchMode,
     get active() {
       return active;
