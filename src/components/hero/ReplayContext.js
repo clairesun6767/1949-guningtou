@@ -155,10 +155,7 @@ export function createContextLayer({
   const host = doc.createElement("div");
   host.attachShadow({ mode: "open" }).append(pad);
   doc.body.append(host);
-  const style = doc.createElement("style");
-  style.textContent =
-    ".island-shot .pin,.island-shot #fieldLabels{display:none!important}";
-  doc.head.append(style);
+
   const ship = transport();
   ship.position.set(843, 0, 916);
   ship.rotation.y = 0.22;
@@ -189,12 +186,11 @@ export function createContextLayer({
     for (const { gun, x, z } of posts)
       gun.position.set(x, ground(x, z) ?? 0, z);
   }
-  function draw(t, cam, immersive, overview, pan) {
+  function draw(t, cam, immersive) {
     const w = doc.body.clientWidth,
       h = doc.defaultView.innerHeight,
       d = Math.min(2, doc.defaultView.devicePixelRatio);
-    const wide = pan > 0.72;
-    doc.body.classList.toggle("island-shot", wide);
+
     if (pad.width !== Math.floor(w * d) || pad.height !== Math.floor(h * d)) {
       pad.width = w * d;
       pad.height = h * d;
@@ -222,134 +218,201 @@ export function createContextLayer({
       g.restore();
     }
     if (t < 15.8) {
+      // Sample fixed routes in world space, clipping near the camera without pinning endpoints to the viewport.
       g.save();
       g.strokeStyle = gold;
       g.lineWidth = 1.8;
       g.shadowColor = "#131311";
       g.shadowBlur = 3;
       g.setLineDash([7, 6]);
-      if (immersive) {
-        const b = fleet[7].o.position;
-        const a = project(b.x, b.z, 2),
-          end = project(530, 225);
-        const crossing = t >= 10.5;
-        const x = crossing
-            ? w * 0.68
-            : a
-              ? T.MathUtils.clamp(a[0], w * 0.23, w * 0.77)
-              : w * 0.5,
-          y = crossing
-            ? h * 0.68
-            : a
-              ? T.MathUtils.clamp(a[1], h * 0.48, h * 0.8)
-              : h * 0.72;
-        const ex = crossing
-            ? w * 0.92
-            : end
-              ? T.MathUtils.clamp(end[0], w * 0.07, w * 0.93)
-              : w * 0.86,
-          ey = crossing
-            ? h * 0.4
-            : end
-              ? T.MathUtils.clamp(end[1], h * 0.26, h * 0.49)
-              : h * 0.4;
+      let anchor = null,
+        best = Infinity;
+      const segments = [];
+      for (const [i, a] of starts.entries()) {
+        const path = [
+          a,
+          [
+            [170, -215],
+            [425, -214],
+            [580, -520],
+          ][i],
+          [490 + i * 35, 114],
+          [530, 225],
+        ];
         g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(ex, ey);
-        g.stroke();
-        label("原定航道往瓊林", (x + ex) / 2, (y + ey) / 2 - 10);
-      } else if (t < 9 || overview) {
-        for (const [i, a] of starts.entries()) {
-          const points = [
-            a,
-            [
-              [170, -215],
-              [425, -214],
-              [580, -520],
-            ][i],
-            [490 + i * 35, 114],
-            [530, 225],
-          ];
-          g.beginPath();
-          for (const pt of points) {
-            const p = project(...pt);
-            if (p) g.lineTo(...p);
+        let drawing = false,
+          last;
+        for (let j = 1; j < path.length; j++) {
+          for (let k = 0; k <= 150; k++) {
+            const [x, z] = path[j - 1].map(
+              (v, n) => v + ((path[j][n] - v) * k) / 150,
+            );
+            const p = project(x, z, 0.35);
+            if (!p || p[0] < -w || p[0] > 2 * w || p[1] < -h || p[1] > 2 * h) {
+              drawing = false;
+              continue;
+            }
+            if (drawing) {
+              g.lineTo(...p);
+              segments.push([last, p]);
+            } else g.moveTo(...p);
+            last = p;
+            drawing = true;
+            const score =
+              Math.hypot(p[0] - w * 0.64, p[1] - h * 0.54) +
+              (i === 1 ? 0 : w * 0.24);
+            if (
+              score < best &&
+              p[0] > 175 &&
+              p[0] < w - 25 &&
+              p[1] > h * 0.24 &&
+              p[1] < h * 0.77
+            ) {
+              best = score;
+              anchor = p;
+            }
           }
+        }
+        g.stroke();
+      }
+      if (anchor) {
+        let tx = anchor[0] - 86,
+          ty = anchor[1] - 17;
+        const clear = (x, y) =>
+          segments.every(([[a, b], [c, d]]) => {
+            const u = T.MathUtils.clamp(
+              ((x - a) * (c - a) + (y - b) * (d - b) * 16) /
+                ((c - a) ** 2 + (d - b) ** 2 * 16 || 1),
+              0,
+              1,
+            );
+            return (
+              Math.hypot(x - a - u * (c - a), 4 * (y - b - u * (d - b))) > 83
+            );
+          });
+        for (const dy of [-17, -33, 29, -50, 46, -68, 64]) {
+          if (clear(tx, anchor[1] + dy)) {
+            ty = anchor[1] + dy;
+            break;
+          }
+        }
+        label("原定航道往瓊林", tx, ty);
+      }
+      if (t >= 5) {
+        g.setLineDash([]);
+        g.translate(w * 0.14, immersive ? h * 0.231 : h * 0.35);
+        for (let j = -1; j <= 1; j++) {
+          g.beginPath();
+          g.moveTo(18 - j * 4, j * 7);
+          g.lineTo(-14 + Math.abs(j) * 6, j * 7);
+          g.bezierCurveTo(-23, j * 7, -20, j * 7 - 8, -15, j * 7 - 5);
           g.stroke();
         }
-        const p = project(530, 130);
-        if (p) label("原定航道往瓊林", p[0] - 50, p[1] - 30);
+        label("東北季風影響偏離航道", 0, 30);
       }
-      g.setLineDash([]);
-      g.translate(
-        w * (immersive ? (t >= 10.5 ? 0.48 : 0.128) : 0.16),
-        h * (immersive ? (t >= 10.5 ? 0.61 : 0.455) : 0.59),
+      g.restore();
+    }
+    const support = (t >= 36 && t < 46) || (t >= 78 && t < 85);
+    if (support)
+      label(
+        "瓊林沙美料羅砲兵支援",
+        Math.max(113, w * 0.133),
+        h * (immersive ? 0.218 : 0.33),
       );
-      for (let j = -1; j <= 1; j++) {
+    if (!support && (t < 16 || t >= 36)) return;
+    for (const [i, { gun, x, z, tx }] of posts.entries()) {
+      if (support ? i > 2 : i < 3 || i > 7) continue;
+      const period = support ? 1.65 : 3.6;
+      const tick =
+        t - (support ? (t >= 78 ? 78 : 36) : 16) - (support ? i : i - 3) * 0.47;
+      if (tick < 0) continue;
+      const n = Math.floor(tick / period),
+        age = tick % period;
+      // Two hits per boat before ignition. Other rounds strike the shoreline.
+      const hit = !support && (i === 5 || i === 6) && n < 2;
+      const boat = fleet[i === 5 ? 8 : 6].o;
+      const px = hit
+        ? boat.position.x
+        : support
+          ? t >= 78
+            ? 215 + i * 11
+            : Math.round(345 - 14 * (t - 36)) + i * 7
+          : tx + Math.sin(n * 7 + i) * 14;
+      const pz = hit ? boat.position.z : beach(px) + 3;
+      let b = project(
+        px,
+        pz,
+        hit ? boat.position.y + 2 : (ground(px, pz) ?? 0) + 1,
+      );
+      if (support) {
+        let score = Infinity;
+        // Only shells whose impact is visible should end on screen.
+        for (let lx = 140; lx < 432; lx += 4) {
+          const lz = beach(lx) + 2,
+            p = project(lx, lz, (ground(lx, lz) ?? 0) + 1);
+          if (
+            !p ||
+            p[0] < w * 0.14 ||
+            p[0] > w * 0.94 ||
+            p[1] < h * 0.22 ||
+            p[1] > h * 0.79
+          )
+            continue;
+          const rank =
+            Math.abs(lx - px) + 0.06 * Math.abs(p[0] - w * (0.48 + 0.15 * i));
+          if (rank < score) {
+            score = rank;
+            b = p;
+          }
+        }
+        if (score === Infinity) b = [w * 1.08, h * (0.48 + i * 0.1)];
+      }
+      const a = support
+        ? [-10, h * (0.24 + i * 0.07)]
+        : project(x, z, gun.position.y + 3);
+      if (!a || !b) continue;
+      const travel = support ? 1.32 : 1.08,
+        u = Math.min(1, age / travel);
+      const arc = (v) => [
+        a[0] + (b[0] - a[0]) * v,
+        a[1] + (b[1] - a[1]) * v - 48 * v * (1 - v),
+      ];
+      g.save();
+      if (age < travel) {
         g.beginPath();
-        g.moveTo(18 - j * 4, j * 7);
-        g.lineTo(-14 + Math.abs(j) * 6, j * 7);
-        g.bezierCurveTo(-23, j * 7, -20, j * 7 - 8, -15, j * 7 - 5);
+        for (let j = 0; j <= 12; j++)
+          g.lineTo(...arc(Math.max(0, u - 0.28 + (j * 0.28) / 12)));
+        g.lineWidth = 1.65;
+        g.strokeStyle = gold;
+        g.shadowColor = "#eb9739";
+        g.shadowBlur = 4;
         g.stroke();
       }
-      label("東北季風影響偏離航道", 0, 31);
-      g.restore();
-    }
-    if (!wide && (t < 16 || t > 36)) return;
-    for (const [i, { gun, x, z, tx, tz, name }] of posts.entries()) {
-      if (wide ? i > 2 || (i === 2 && !ship.visible) : i < 3 || i > 7) continue;
-      const a = project(x, z, gun.position.y + 3),
-        b = project(tx, tz, 2);
-      if (!a || !b) continue;
-      if (wide) label(name, a[0], a[1] + 17);
-      const progress = (t * 0.51 + i * 0.37) % 1,
-        u = Math.min(1, progress / 0.71);
-      function arc(v) {
-        return [
-          a[0] + (b[0] - a[0]) * v,
-          a[1] + (b[1] - a[1]) * v - (wide ? h * 0.44 : 36) * v * (1 - v),
-        ];
+      const [cx, cy] = arc(u),
+        f = Math.max(0, (age - travel) / 1.55),
+        r = f ? 9 + f * 27 : 3;
+      if (f < 0.36) {
+        g.globalAlpha = 1 - f / 0.36;
+        const glow = g.createRadialGradient(cx, cy, 0, cx, cy, r);
+        glow.addColorStop(0, "#fffde0");
+        glow.addColorStop(0.3, "#ffbc3a");
+        glow.addColorStop(1, "#fa490000");
+        g.fillStyle = glow;
+        g.fillRect(cx - r, cy - r, 2 * r, 2 * r);
       }
-      g.save();
-      g.beginPath();
-      for (let j = 0; j <= 32; j++) g.lineTo(...arc((u * j) / 32));
-      g.lineWidth = wide ? 1.7 : 1;
-      g.shadowColor = "#81451d";
-      g.shadowBlur = 3;
-      g.strokeStyle = gold;
-      g.globalAlpha = (wide ? 1 : 0.44) * (1 - u * 0.5);
-      g.stroke();
-      const [px, py] = arc(u);
-      const f = Math.max(0, (progress - 0.71) / 0.29),
-        r = f ? (wide ? 10 : 5) + f * 21 : 3;
-      g.globalAlpha = 1 - f;
-      const halo = g.createRadialGradient(px, py, 0, px, py, r);
-      halo.addColorStop(0, "#fffde0");
-      halo.addColorStop(0.3, "#ffbc3a");
-      halo.addColorStop(1, "#fa490000");
-      g.fillStyle = halo;
-      g.fillRect(px - r, py - r, 2 * r, 2 * r);
-      if (f)
-        for (let j = 0; j < 6; j++) {
-          g.fillStyle = "#433d3966";
-          g.beginPath();
-          g.arc(
-            px + Math.sin(j * 5) * 12 * f,
-            py - f * (20 + j * 5),
-            f * (6 + j),
-            0,
-            7,
-          );
-          g.fill();
+      if (f && f < 1)
+        for (let j = 0; j < 7; j++) {
+          const sx = cx + (Math.sin(j * 5) * 18 - 10) * f,
+            sy = cy - f * (26 + j * 6),
+            size = 6 + f * (12 + j);
+          const smoke = g.createRadialGradient(sx, sy, 0, sx, sy, size);
+          smoke.addColorStop(0, "#4a4038");
+          smoke.addColorStop(1, "#80746700");
+          g.globalAlpha = 0.7 * (1 - f);
+          g.fillStyle = smoke;
+          g.fillRect(sx - size, sy - size, size * 2, size * 2);
         }
       g.restore();
-    }
-    if (wide) {
-      const p = project(221, beach(221));
-      if (p) label("古寧頭", p[0] - 42, p[1] - 18, "#fff");
-      const s = project(843, 916, 20);
-      if (ship.visible && s)
-        label("民裕輪 · 第12兵團", s[0] + 105, s[1], "#fff");
     }
   }
   return {
@@ -357,8 +420,6 @@ export function createContextLayer({
     draw,
     dispose() {
       host.remove();
-      style.remove();
-      doc.body.classList.remove("island-shot");
     },
   };
 }

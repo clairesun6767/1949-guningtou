@@ -790,9 +790,13 @@ export function startReplay(win, data, onFailure) {
  float band=smoothstep(.02,.94,rim+.13*(mottling-.5));
  reliefHeight=mix(reliefHeight,.025*fleck,band);
  diffuseColor.rgb=mix(diffuseColor.rgb,turf,band);
- float weathered=smoothstep(.0,.90,scarp+.46*(erosion-.5)*scarp);
- vec3 stone=mix(vec3(.205,.131,.073),vec3(.47,.338,.181),erosion);
- diffuseColor.rgb=mix(diffuseColor.rgb,stone,weathered*.86);
+ float weathered=smoothstep(.018,.55,scarp*(.84+.32*erosion));
+ float cliffY=abs(inverseTransformDirection(normalize(vNormal),viewMatrix).y);
+ float strata=ridgeNoise(vec2(ground58.x*.31,ground58.y*2.4)+erosion*.45);
+ float grainRed=.45*erosion+.34*strata+.21*fleck;
+ vec3 stone=mix(vec3(.12,.022,.009),vec3(.62,.16,.058),grainRed);
+ stone=mix(stone,vec3(.58,.35,.17),.19*cliffY+.09*strata);
+ diffuseColor.rgb=mix(diffuseColor.rgb,stone,weathered*.96);
  diffuseColor.rgb=mix(diffuseColor.rgb,waterColour,pondMask);
  }
  if(modern){
@@ -1548,7 +1552,7 @@ export function startReplay(win, data, onFailure) {
   const reliefStart = [225, beach(225) + 3],
     guard = [206, 59];
   march(
-    "246團一部",
+    "246、259團一部",
     true,
     [
       [70, [217, 38]],
@@ -1631,7 +1635,7 @@ export function startReplay(win, data, onFailure) {
       22,
       "25 日夜至 26 日凌晨",
       "夜間增援",
-      "增援船隊在風浪中分散。國軍投下照明彈，岸防部隊開火阻擊。部分援軍登岸，向古寧頭守軍靠攏。",
+      "共軍第246、259團各派2個連增援。國軍投下照明彈，岸防部隊開火阻擊。部分援軍登岸，向古寧頭守軍靠攏。",
     ],
     [
       70,
@@ -2213,7 +2217,7 @@ export function startReplay(win, data, onFailure) {
       if (i === 12) eastCallout(bx + 120, pt.z + 55, s < 13 || overview, 12);
       if (s >= 63 && i < 3) {
         const x = 213 + i * 12,
-          p = smooth((s - 63 - i * 0.12) / 4.12),
+          p = 1 - Math.pow(1 - Math.min(1, (s - 62.62 - i * 0.1) / 4.54), 1.48),
           damage = smooth((s - 68.35 - i * 0.43) / 1.8);
         o.visible = true;
         o.position.set(x, 1 - sink - damage * 1.8, -210 + (202 + beach(x)) * p);
@@ -2742,7 +2746,7 @@ export function startReplay(win, data, onFailure) {
   const timeline = [
     [0, 0],
     [16, 16],
-    [63, 85.8],
+    [63, 85],
     [67.22, 90],
     [70, 96],
     [86, 120],
@@ -2840,16 +2844,6 @@ export function startReplay(win, data, onFailure) {
     }
 
     const seconds = screenTime(time);
-    const pan =
-      overview || (!cinema.active && manual) || (cinema.active && cinema.free)
-        ? 0
-        : smooth((seconds - 36) / 1.6) * (1 - smooth((seconds - 45) / 1.6)) +
-          smooth((seconds - 78) / 1.4) * (1 - smooth((seconds - 84.3) / 1.5));
-    cx += (590 - cx) * pan;
-    cz += (370 - cz) * pan;
-    half += (Math.max(flat ? 790 : 625, 840 / camera.aspect) - half) * pan;
-    yaw *= 1 - pan;
-    if (!flat) angle += (0.7 - angle) * pan;
     blend.value = lift * 0.96;
     cartLayer.tick(1, blend.value > 0.85 ? 0 : 1);
     cz *= scene.scale.z;
@@ -2936,13 +2930,11 @@ export function startReplay(win, data, onFailure) {
     updateSky();
     if (!cinema.active) layout();
     contextLayer.prepare(seconds);
-    cinema.draw(time, camera, atmosphere, tideDrop, minute, land, seconds, pan);
+    cinema.draw(time, camera, atmosphere, tideDrop, minute, land, seconds);
     contextLayer.draw(
       seconds,
       cinema.active ? cinema.camera : camera,
       cinema.active,
-      overview,
-      pan,
     );
     $("#chapter").textContent = "10/" + (24 + Math.floor(minute / 1440));
     $("#hour").textContent =

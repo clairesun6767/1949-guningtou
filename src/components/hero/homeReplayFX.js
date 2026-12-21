@@ -258,7 +258,12 @@ export function createBattleFX({
       volley = Math.floor(elapsed / cycle),
       age = elapsed - cycle * volley;
     const fire = elapsed >= 0 && (coast || (s >= 46 && s < 63));
-    const target = fleet[10 + ((Math.max(0, volley) + i) % 5)].o.position;
+    const direct = i === 0 && volley === 0;
+    const target = fleet[13].o.position.clone();
+    if (!direct) {
+      target.x += (i ? -1 : 1) * (29 + (volley % 3) * 5);
+      target.z -= 24 + (volley % 4) * 6;
+    }
     const heading = coast
       ? Math.atan2(g.position.x - target.x, g.position.z - target.z)
       : g.rotation.y;
@@ -304,7 +309,8 @@ export function createBattleFX({
     }
     if (coast && age >= 0.68 && age < 1.35) {
       const h = age - 0.68;
-      ignite(b, h, 0.46, i);
+      if (direct) ignite(b, h, 0.46, i);
+      else puff(b.x, 1 + h * 7, b.z, 5 + h * 10, 7 + h * 15, 0xb2cccf, 0.8 - h);
       puff(
         b.x - 3 * h,
         b.y + 7 * h,
@@ -412,7 +418,7 @@ export function createBattleFX({
         underway =
           s < 53
             ? s > 4.2 + (i % 5) * 0.18 && s < 14.8 + (i % 5) * 0.18
-            : s > 63 + i * 0.25 && s < 67.25 + i * 0.25;
+            : s >= 63 && s < 67.25 + i * 0.25;
       const roll = waves && underway ? 1 : 0;
       const a = 0.34 * x - 0.29 * z * scene.scale.z + t * 1.53;
       o.position.y -= cinematic ? 1.52 * (1 - smooth((s - 14) / 2)) : 0;
@@ -439,7 +445,12 @@ export function createBattleFX({
           );
         }
       }
-      const strike = [10.68, 11.33, 13.18, 15.03, 16.88][i - 10];
+      const strike =
+        i === 13
+          ? 10.68
+          : i === 8 || i === 6
+            ? 16 + ((3.6 + 1.08 + (i === 8 ? 2 : 3) * 0.47) * 47) / 69
+            : 0;
       if (strike && s >= strike && s < 30) {
         const intensity = smooth((s - strike) * 8) * (1 - smooth((s - 21) / 9));
         for (let n = 0; n < 9; n++) {

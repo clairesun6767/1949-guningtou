@@ -60,7 +60,13 @@ export function HistoryNotes() {
           第十二兵團司令官抵料羅灣
         </a>
         與<a href="https://www.mnd.gov.tw/en/File/51284#page=36">轉水頭登岸</a>
-        分屬兩天。民裕輪採商輪外形示意，船型尚待考證。植被疏密參考
+        分屬兩天。夜間增援依
+        <a href="https://www.mnd.gov.tw/NewUpload/201910/7.張銘全-1949年共軍金門登陸戰之研究-全文_031257.pdf#page=8">
+          張銘全研究
+        </a>
+        呈現第246、259團各派兩連，實際登陸約十個排。
+        <a href="https://www.mnd.gov.tw/EN/File/51284#page=72">另一軍史研究</a>
+        則記載第246團兩連及迫擊砲連一部。民裕輪採商輪外形示意，船型尚待考證。植被疏密參考
         <a href="https://forestry.kinmen.gov.tw/cp.aspx?n=6A52EF026D288C8D">
           金門縣林務所沿革
         </a>
