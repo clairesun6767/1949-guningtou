@@ -1,3 +1,13 @@
+export const pursuitRoad = [
+  [187, 99],
+  [205, 123],
+  [226, 128],
+  [269, 152],
+  [318, 174],
+  [362, 193],
+  [406, 214],
+  [435, 253],
+];
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 // Local reconstruction coordinates use the same east/south grid as the replay.
 // Only the village centres are anchored. Individual courtyards and crops are illustrative.
@@ -283,15 +293,7 @@ export async function landscape(
   }
   // Field paths between the open tank corridor and village lanes.
   const fieldPaths = [
-    [
-      [187, 99],
-      [226, 128],
-      [269, 152],
-      [318, 174],
-      [362, 193],
-      [406, 214],
-      [435, 253],
-    ],
+    pursuitRoad,
     [
       [205, 123],
       [243, 158],
@@ -450,9 +452,9 @@ export async function landscape(
             const along = west ? z - 60 : z - 51;
             const dx = x - (west ? 123 + 0.56 * along : 148 + 0.45 * along);
             if (
-              Math.abs(along) > 19 ||
-              Math.abs(dx) > (west ? 12 : 13) - 0.013 * along * along ||
-              lakeDistance(x, z) > 25
+              Math.abs(along) > 25 ||
+              Math.abs(dx) > (west ? 19 : 20) - 0.009 * along * along ||
+              lakeDistance(x, z) > 30
             )
               continue;
           }
@@ -466,7 +468,14 @@ export async function landscape(
         }
     slots.sort((a, b) => a.rank - b.rank);
     for (const { x, z, yaw } of slots) {
-      const type = random() < 0.06 ? 3 : Math.floor(random() * 3);
+      const type =
+        i < 2
+          ? random() < 0.55
+            ? 0
+            : 1
+          : random() < 0.06
+            ? 3
+            : Math.floor(random() * 3);
       const size = [10, 11, 14, 11][type] * 0.225 * (0.95 + 0.12 * random()),
         r = size * 0.71;
       if (
@@ -484,13 +493,19 @@ export async function landscape(
         continue;
       const y = ground.surface(x, z);
       if (!Number.isFinite(y)) continue;
-      const h = { x, z, r, y, yaw, size, type };
+      const h = { x, z, r, y, yaw, size, type, village: i };
       placements.push(h);
       if (local) {
         obstacles.push(h);
         shadow(x + 2, z + 2, size);
       }
-      if (++count >= 12 * (local ? [14, 16, 10, 18, 20, 8, 18][i] : 8)) break;
+      if (
+        ++count >=
+        (i < 2
+          ? [56, 54][i]
+          : 12 * (local ? [14, 16, 10, 18, 20, 8, 18][i] : 8))
+      )
+        break;
     }
   }
   // Sparse farmsteads along the open belt inland of the north coast.
@@ -821,15 +836,15 @@ export async function landscape(
     }
   });
   const stripCount = plants.length - stripStart;
-  // Choose an unoccupied field east of the fighting, clear of roads and buildings.
+  // Choose an unoccupied field on screen below and right of Beishan, clear of roads and buildings.
   let field = null;
-  for (let x = 217; x <= 262; x += 2)
-    for (let z = 48; z <= 111; z += 2) {
+  for (let x = 141; x <= 175; x++)
+    for (let z = -9; z <= 24; z++) {
       if (!solid(x, z, 13) || onTrail(x, z) || !inside(x, z)) continue;
       let gap = Infinity;
       for (const h of placements)
         gap = Math.min(gap, Math.hypot(h.x - x, h.z - z) - h.r);
-      const score = Math.min(gap, 27) - Math.hypot(x - 220, z - 68) * 0.12;
+      const score = Math.min(gap, 27) - Math.hypot(x - 145, z + 4) * 1.1;
       if (!field || score > field.score) field = { x, z, gap, score };
     }
   if (field)
@@ -854,6 +869,26 @@ export async function landscape(
   let kept = 0,
     yardCount = 0;
   for (const tree of plants) {
+    const [x, z] = tree;
+    if (
+      x > 178 &&
+      x < 445 &&
+      z > 84 &&
+      z < 267 &&
+      pursuitRoad.some(([ax, az], i) => {
+        if (!i) return false;
+        const [bx, bz] = pursuitRoad[i - 1],
+          dx = bx - ax,
+          dz = bz - az;
+        const t = Math.max(
+          0,
+          Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)),
+        );
+        return Math.hypot(x - ax - dx * t, z - az - dz * t) < 5.7;
+      })
+    )
+      continue;
+    if (field && Math.hypot(x - field.x, z - field.z) < 14) continue;
     if (
       yards.has(Math.round(tree[0] / 3) * 10000 + Math.round(tree[2] / 3)) &&
       ++yardCount % 2 === 0
@@ -1249,6 +1284,9 @@ export async function landscape(
   group.add(windows);
   map.needsUpdate = true;
   const stats = {
+    lakeHomes: [0, 1].map(
+      (id) => placements.filter((h) => h.village === id).length,
+    ),
     stripCount,
     field,
     fieldTrees: beforeRoads - groveStart,

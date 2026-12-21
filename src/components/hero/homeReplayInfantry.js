@@ -190,8 +190,9 @@ export function separate(
         const flank = movingNow ? Math.sin(Math.PI * phase) : 0;
         const u = T.MathUtils.smoothstep(time, 79, 83);
         const angle = group.userData.heading;
-        const spread = (9 + a * 0.61 + flank * 21) * side,
-          depth = b * 1.92 + 3 * Math.sin(j * 1.71);
+        const onRoad = group.userData.cordon === 1 && time < 63;
+        const spread = (13 + a * 0.88 + flank * (onRoad ? 4 : 22)) * side,
+          depth = b * 2.58 + 6 * Math.sin(j * 1.71);
         let x =
             group.position.x +
             k * (spread * Math.cos(angle) - depth * Math.sin(angle)),
@@ -215,7 +216,7 @@ export function separate(
         if (group.userData.cordon) {
           const close = T.MathUtils.smoothstep(time, 83, 85.8),
             theta = (j % 9) * 0.205 - 0.27,
-            r = j < 9 ? 10 : 13.3;
+            r = j < 9 ? 12.8 : 16.8;
           x = T.MathUtils.lerp(
             x,
             group.position.x + group.userData.cordon * r * Math.cos(theta),
@@ -227,10 +228,10 @@ export function separate(
             close,
           );
         } else if (u > 0) {
-          x = T.MathUtils.lerp(x, group.position.x + side * (3 + 0.26 * a), u);
-          z = T.MathUtils.lerp(z, group.position.z + 0.31 * b, u);
+          x = T.MathUtils.lerp(x, group.position.x + side * (4 + 0.35 * a), u);
+          z = T.MathUtils.lerp(z, group.position.z + 0.42 * b, u);
         }
-        const aMan = { o, group, x, z, r: 3.3 * k };
+        const aMan = { o, group, x, z, r: (4.35 - 0.88 * u) * k };
         if (x < 185 && z < 120) {
           const origin = group.position,
             steps = Math.ceil(Math.hypot(x - origin.x, z - origin.z));

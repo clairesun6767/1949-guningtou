@@ -18,10 +18,10 @@ export function createSorties(scene, air, hits, beach, height, smooth) {
     const targets = late
       ? [
           [71.6, 262, 116],
-          [72.8, 180, 79],
+          [71.4, 252, 103],
           [74, 156, 67],
-          hits.at(-1)[0] > 70 ? hits.at(-1) : [74.67, 219, 68],
-          [76.4, 162, 41],
+          [75.1, 126, 46],
+          hits.at(-1)[0] > 70 ? hits.at(-1) : [74, 157, 8],
           [77.6, 149, 32],
         ]
       : hits.filter(([at]) => at > 38 && at < 45);
@@ -31,7 +31,7 @@ export function createSorties(scene, air, hits, beach, height, smooth) {
       );
       const vx = (b.x - a.x) / (b.at - a.at),
         vz = (b.z - a.z) / (b.at - a.at);
-      const duration = late ? (i === 0 ? 0.55 : 0.66) : 0.72;
+      const duration = late ? (i === 1 ? 2 / 3 : 0.66) : 0.72;
       const low = (late && i === 0 ? 76 : 40) + i * 9;
       function pos(t) {
         const u = t - a.at;
@@ -47,7 +47,7 @@ export function createSorties(scene, air, hits, beach, height, smooth) {
   const bombs = [
     ...passes[0],
     {
-      ...passes[1][0],
+      ...passes[1][1],
       targets: hits
         .slice(-1)
         .filter(([at]) => at > 70)
@@ -55,7 +55,7 @@ export function createSorties(scene, air, hits, beach, height, smooth) {
     },
   ].flatMap(({ pos, targets, duration }) =>
     targets.map(({ at, x, z }) => {
-      const start = at - duration,
+      const start = at - duration - 1e-6,
         origin = pos(start),
         end = new T.Vector3(x, height(x, z) + 2, z);
       origin.y -= 1.5;

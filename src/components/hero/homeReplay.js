@@ -1,4 +1,4 @@
-import { landscape } from "./homeReplayLandscape.js";
+import { landscape, pursuitRoad } from "./homeReplayLandscape.js";
 import { navalAction, shoreSurface, boatHits } from "./homeReplayNaval.js";
 import { whiteFlag, rifleFire, grip } from "./homeReplayDetail.js";
 import { separate } from "./homeReplayInfantry.js";
@@ -346,6 +346,66 @@ export function startReplay(win, data, onFailure) {
     return map;
   }
 
+  // Illustrative weathered bluff. Sample its upper surface with the terrain so feet and vegetation follow the relief.
+  function buildBeishanBluff() {
+    const geo = new T.BufferGeometry(),
+      positions = [],
+      colors = [],
+      indices = [];
+    const rows = 66,
+      cols = 212;
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols,
+        x = cliff[0] - 26 + u * 52;
+      const taper = smooth(u * 5) * smooth((1 - u) * 5);
+      const lip = Math.max(
+        beach(x) + 3,
+        cliff[1] + 6 + 1.5 * Math.sin(x * 0.42) + 0.68 * Math.sin(x * 1.5),
+      );
+      const ridge = 9.7 + 0.46 * Math.sin(0.58 * x) + 0.27 * Math.sin(1.83 * x);
+      for (let j = 0; j <= rows; j++) {
+        const t = j / rows,
+          f = Math.min(1, t / 0.5);
+        const fracture =
+          Math.sin(2.5 * x + t * 8) * Math.sin(x * 0.85 - t * 13) +
+          0.37 * Math.sin(4.2 * x - t * 32);
+        const z =
+          lip + (t < 0.5 ? f * 3.4 : 3.4 + (t - 0.5) * 44) + fracture * 0.44;
+        const y =
+          height(x, z) -
+          1.5 +
+          taper *
+            (ridge * f * (1 - smooth((t - 0.52) / 0.48)) + 0.18 * fracture);
+        positions.push(x, y, z);
+        const tint = new T.Color(0x654838).lerp(
+          new T.Color(0xb68155),
+          0.52 + 0.24 * fracture + 0.14 * Math.sin(f * 39 + x * 0.34),
+        );
+        tint
+          .lerp(new T.Color(0x79763e), smooth((t - 0.43) / 0.15))
+          .multiplyScalar(0.69 + 0.34 * f + 0.13 * fracture);
+        colors.push(tint.r, tint.g, tint.b);
+        const k = i * (rows + 1) + j;
+        if (i && j)
+          indices.push(k - rows - 2, k - rows - 1, k, k - rows - 2, k, k - 1);
+      }
+    }
+    geo.setIndex(indices);
+    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
+    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
+    geo.computeVertexNormals();
+    const bluff = mesh(
+      geo,
+      new T.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 0.98,
+        side: T.DoubleSide,
+      }),
+    );
+    bluff.castShadow = bluff.receiveShadow = true;
+    bluff.updateMatrixWorld(true);
+    return bluff;
+  }
   const study = { value: true };
   let comparing = false,
     savedRings = true;
@@ -494,7 +554,7 @@ export function startReplay(win, data, onFailure) {
     footing = shoreSurface(
       T,
       base,
-      [l.terrainMesh, r.terrainMesh],
+      [l.terrainMesh, r.terrainMesh, buildBeishanBluff()],
       cliff,
       height,
     );
@@ -1373,6 +1433,13 @@ export function startReplay(win, data, onFailure) {
       let [start, a] = steps[i - 1],
         [end, b, via] = steps[i],
         pts = via ? [a, via, b] : [a, b];
+      if (name === "244團" && start === 46)
+        pts = [a, [350, 206], [318, 174], [269, 152], b];
+      if (name === "118師" && start === 39)
+        pts = [a, ...pursuitRoad.slice(4).reverse()];
+      if (name === "118師" && start === 51)
+        pts = pursuitRoad.slice(1, 5).reverse();
+      if (name === "118師" && start === 62) pts = [a, pursuitRoad[0], b];
       // Keep route arrows and the moving squads on the same dry approach.
       if (a === lin && b === north) pts = [a, [174, 67], [163, 49], b];
       if (a === lin && b === south)
@@ -1449,7 +1516,7 @@ export function startReplay(win, data, onFailure) {
       [16.8, east],
       [38, hill, [391, 235]],
       [46, hill],
-      [57, [244, 180], [303, 204]],
+      [57, [244, 144]],
       [64, [185, 106]],
     ],
     65,
@@ -1469,8 +1536,8 @@ export function startReplay(win, data, onFailure) {
     false,
     [
       [39, [465, 304]],
-      [51, [334, 214], [406, 236]],
-      [62, [207, 133]],
+      [51, pursuitRoad[4]],
+      [62, pursuitRoad[1]],
       [70, lin],
       [78, north],
       [83, [cliff[0] + 16, cliff[1] + 23]],
@@ -2066,10 +2133,10 @@ export function startReplay(win, data, onFailure) {
   }
   function events(s, t, lift, halfNow, wideNow, minute) {
     const { i, retreat } = tideAt(minute);
-    tideDrop = 4.12 * retreat;
+    tideDrop = (4.12 * retreat * 2) / 3;
     const reach = T.MathUtils.lerp(
-        0.7 * (2 + retreat * 36),
-        1.7 + retreat * 4.6,
+        0.7 * (2 + retreat * 24),
+        1.7 + (retreat * 4.6 * 2) / 3,
         smooth((halfNow - 145) / 255),
       ),
       width = reach;
@@ -2342,7 +2409,7 @@ export function startReplay(win, data, onFailure) {
     [45.5, 195],
     [46.65, 213],
     [47.8, 218],
-    [70 + 7 / 1.5, 226, 85],
+    [74, 157, 8],
   ];
   let sorties;
   function effects(s) {
@@ -2394,7 +2461,7 @@ export function startReplay(win, data, onFailure) {
   const join = division.paths[0].c.getPointAt(smooth(7 / 12));
   const approach = curve([
     [405, 214],
-    [400, 229],
+    [399, 211],
     [join.x, join.z],
   ]);
   // Closed track loops in tank-local space. Advance each shoe by distance travelled.
@@ -2471,9 +2538,17 @@ export function startReplay(win, data, onFailure) {
       p = path.c.getPointAt(u),
       v = path.c.getTangentAt(u);
     const follow = smooth((s - 39) / 7);
+    const road = follow * (1 - smooth((s - 61.5) / 5));
+    const separation = side * 8.1;
     return {
-      x: p.x + side * 12,
-      z: p.z + side * 3 + follow * (19 - 12 * smooth((s - 66) / 4)),
+      x: p.x + T.MathUtils.lerp(side * 12, separation * v.x, road),
+      z:
+        p.z +
+        T.MathUtils.lerp(
+          side * 3 + follow * (19 - 12 * smooth((s - 66) / 4)),
+          separation * v.z,
+          road,
+        ),
       v,
     };
   }
@@ -2864,7 +2939,7 @@ export function startReplay(win, data, onFailure) {
       time,
       lakeDistance,
     );
-    if (time > 74 && time < 76 && land.field) {
+    if (time > 72 && time < 76 && land.field) {
       let gap = Infinity;
       for (const { group } of moving)
         if (group.visible)

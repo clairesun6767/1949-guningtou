@@ -376,8 +376,8 @@ float fb(vec2 p){
  for(int i=0;i<5;i++){s+=a*noise2(p);p=mat2(1.6,1.23,-1.23,1.6)*p+7.;a*=.49;}
  return s;
 }
-vec3 horizon(){return mix(mix(vec3(.12,.205,.32),vec3(.73,.84,.88),day),vec3(1.,.57,.24),dawn);}
-vec3 sunlight(){return mix(mix(vec3(.7,.86,1.),vec3(1.,.97,.83),day),vec3(1.,.65,.26),dawn);}
+vec3 horizon(){return mix(mix(vec3(.12,.205,.32),vec3(.73,.84,.88),day),vec3(.98,.72,.72),dawn);}
+vec3 sunlight(){return mix(mix(vec3(.7,.86,1.),vec3(1.,.97,.83),day),vec3(1.,.83,.71),dawn);}
 vec3 sky(vec3 d){
  float y=max(0.,d.y),s=max(dot(d,lightDir),0.);
  vec3 zen=mix(vec3(.014,.038,.095),vec3(.19,.47,.74),day);
@@ -485,8 +485,17 @@ export function createCinema({
  vec2 drift=uv*1.37+clock*vec2(.076,-.042);float n=.7*fb(drift)+.3*fb(drift*1.8-vec2(.13,.095)*clock);
  float cloud=smoothstep(.55-clouds*.24,.84-clouds*.19,n)*smoothstep(.005,.1,d.y)*min(1.,clouds*3.);
  vec3 shade=mix(vec3(.066,.106,.17),vec3(.52,.61,.7),day)+sunlight()*(.86-n)*(.28+day+dawn);
+ float veil=fb(drift*vec2(.64,1.84)+clock*.015);
+ vec3 rose=mix(vec3(.51,.43,.69),vec3(.97,.54,.65),smoothstep(.17,.73,veil));
+ vec3 silk=mix(rose,vec3(1.,.84,.66),smoothstep(.44,.83,n+.17*veil));
+ float band=dawn*(1.-smoothstep(.18,.72,d.y));
+ c=mix(c,mix(vec3(.49,.49,.75),silk,.78),band*(.29+.48*veil)*clouds);
+ shade=mix(shade,silk*(.83+.22*veil),band*.91);
  c=mix(c,shade,cloud);
- c+=smoothstep(.9984,1.,hash(floor(uv*190.)))*(1.-day)*(1.-dawn)*smoothstep(.08,.3,d.y)*.54*(1.-cloud);
+ vec2 cell=vec2(atan(d.z,d.x),asin(clamp(d.y,-1.,1.)))*142.;
+ float star=hash(floor(cell));
+ float spark=1.-smoothstep(.025,.19+.14*fract(star*791.),length(fract(cell)-.5));
+ c+=vec3(.88,.93,1.)*spark*step(.979,star)*(.78+.19*sin(clock*1.6+star*931.))*(1.-day)*(1.-dawn)*smoothstep(.006,.095,d.y)*(1.-.86*cloud);
  gl_FragColor=vec4(c,1.);
  }`,
   );
@@ -650,8 +659,8 @@ export function createCinema({
         offset.lerp(V(170, 109, -78), u);
       }
       if (s >= 71) {
-        target.copy(world(V(199, 22, 74)));
-        offset.set(89, 62, -108);
+        target.copy(world(V(162, 15, 44)));
+        offset.set(74, 64, -106);
       }
       title = s >= 71 ? "空中支援 · 落彈示意" : "空中支援";
     } else if (s < 63) {
@@ -667,8 +676,8 @@ export function createCinema({
             ? north
             : [cliff[0], cliff[1] + 6 - 12 * smooth((s - 79) / 4)];
       target.copy(world(V(x, height(x, z) + 6, z)));
-      offset.set(26, 38, -69);
-      if (s > 83) offset.multiplyScalar(1 - 0.43 * smooth((s - 83) / 2.8));
+      offset.set(26, 34, -76);
+      if (s > 83) offset.multiplyScalar(1 - 0.31 * smooth((s - 83) / 2.8));
       title = s < 70 ? "夜間增援" : "北山";
     }
     $("#lens").textContent = free ? "自由視角" : title;
@@ -976,7 +985,7 @@ export function createCinema({
     sun.color
       .set(0xaac8ff)
       .lerp(new T.Color(0xfff2d9), day)
-      .lerp(new T.Color(0xffad61), dawn);
+      .lerp(new T.Color(0xffcdc4), dawn);
     sun.intensity = 0.96 + day * 1.33;
     hemi.intensity = baseH * (0.56 + day * 0.44);
     const savedShadow = sun.shadow.intensity;
@@ -985,12 +994,13 @@ export function createCinema({
     const key = day * (1 - dawn);
     const airView = smooth((s - 69) / 1.5) * (1 - smooth((s - 76) / 2));
     const fleetView =
-      smooth((seconds - 51) / 2) * (1 - smooth((seconds - 60) / 2));
+      smooth((seconds - 51) / 2) * (1 - smooth((seconds - 61.4) / 1.5));
     mist.density =
       (0.0027 + 0.0031 * key) *
       u.haze.value *
       (1 - 0.81 * airView) *
-      (1 - 0.89 * fleetView);
+      (1 - 0.89 * fleetView) *
+      (0.23 + 0.77 * smooth((seconds - 5) / 4));
     mist.color.lerp(new T.Color(0xb4c5cb), key);
     sun.position.lerp(orbit.target.clone().add(V(-289, 324, -98)), key);
     sun.color.lerp(new T.Color(0xffe6ba), key);
