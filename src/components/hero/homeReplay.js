@@ -366,7 +366,7 @@ export function startReplay(win, data, onFailure) {
     const width = smooth((offset + 62) / 35) * smooth((76 - offset) / 41);
     const rise = smooth((north[1] + 8 - z) / Math.max(1, north[1] + 8 - lip));
     return (
-      8.5 *
+      (8.5 / 3) *
       width *
       rise *
       smooth((z - lip) / 3.2) *
@@ -780,7 +780,7 @@ export function startReplay(win, data, onFailure) {
  vec3 waterColour=mix(vec3(.24,.29,.17),vec3(.021,.135,.129)+glint,smoothstep(.35,1.,pondMask));
  // Expose ochre strata only on the steep sea-facing slope.
  vec2 bluffDelta=ground58-vec2(${cliff[0].toFixed(3)},${cliff[1].toFixed(3)});
- float scarp=(1.-smoothstep(.44,.84,abs(inverseTransformDirection(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix).y)))*(1.-smoothstep(.8,1.,length(bluffDelta/vec2(70.,36.))));
+ float scarp=(1.-smoothstep(.68,.96,abs(inverseTransformDirection(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix).y)))*(1.-smoothstep(.8,1.,length(bluffDelta/vec2(70.,36.))));
  float erosion=.6*ridgeNoise(ground58*vec2(.64,1.4))+.4*ridgeNoise(ground58*4.);
  diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.22,.117,.062),vec3(.53,.35,.194),erosion),scarp);
  diffuseColor.rgb=mix(diffuseColor.rgb,waterColour,pondMask);
