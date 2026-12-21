@@ -1,3 +1,4 @@
+import network from "./kinmenRoads.json";
 export const pursuitRoad = [
   [187, 99],
   [205, 123],
@@ -29,6 +30,7 @@ export async function landscape(
   lakeDistance,
   satellite,
   study,
+  islet,
 ) {
   // Keep trees out of the paths and the two tank lanes. Sample in replay space.
   const roads = new Set();
@@ -330,12 +332,48 @@ export async function landscape(
   trailMap.anisotropy = 8;
   maps.push(trailMap);
   const mask = paths.getImageData(0, 0, 2048, 2048).data;
+
+  const regionalYards = canvas(2048);
+  regionalYards.translate(640, 560);
+  regionalYards.save();
+  regionalYards.beginPath();
+  for (const ring of [island, islet].filter(Boolean)) {
+    regionalYards.moveTo(...project(ring[0]));
+    for (const coord of ring) regionalYards.lineTo(...project(coord));
+    regionalYards.closePath();
+  }
+  regionalYards.clip("evenodd");
+  regionalYards.lineCap = regionalYards.lineJoin = "round";
+  for (const [w, ...coords] of network.roads) {
+    regionalYards.beginPath();
+    for (let j = 0; j < coords.length; j += 2)
+      regionalYards.lineTo(coords[j] / 10, coords[j + 1] / 10);
+    for (const [extra, opacity] of [
+      [1.3, 0.28],
+      [0, 0.96],
+    ]) {
+      regionalYards.lineWidth = w / 10 + extra;
+      regionalYards.strokeStyle = "rgba(255,255,255," + opacity + ")";
+      regionalYards.stroke();
+    }
+  }
+  regionalYards.restore();
+  const roadMask = regionalYards.getImageData(0, 0, 2048, 2048).data;
+  const regionalTrail = (x, z) =>
+    x >= -640 &&
+    x < 1408 &&
+    z >= -560 &&
+    z < 1488 &&
+    roadMask[4 * (Math.floor(x + 640) + 2048 * Math.floor(z + 560)) + 3] > 65;
   const onTrail = (x, z) =>
-    mask[
-      4 * (Math.floor((x + 40) * 3) + 2048 * Math.floor((z + 120) * 3)) + 3
-    ] > 55 &&
-    x < 640 &&
-    z < 555;
+    regionalTrail(x, z) ||
+    (x >= -40 &&
+      z >= -120 &&
+      x < 640 &&
+      z < 555 &&
+      mask[
+        4 * (Math.floor((x + 40) * 3) + 2048 * Math.floor((z + 120) * 3)) + 3
+      ] > 55);
   const placements = [],
     obstacles = [];
   // Estimate canopy density and built-up patches from the registered Sentinel-2 mosaic.
@@ -366,14 +404,6 @@ export async function landscape(
     [188, 201, 0.1, -0.12],
     [424, 234, -0.64, 0.94],
     [300, 323, 0.55, -0.95],
-    [180, 520, 0.65, -0.87],
-    [403, 535, -0.41, 0.58],
-    [580, 518, 0.69, -0.8],
-    [810, 508, -0.49, 0.4],
-    [957, 411, 0.56, -0.78],
-    [1011, 44, 0.66, -0.82],
-    [837, -36, 0.77, -0.84],
-    [672, 230, 0.99, -0.61],
   ];
   const pixels = wide.getImageData(0, 0, 2048, 2048).data;
   function landPixel(x, z) {
@@ -538,9 +568,37 @@ export async function landscape(
       shadow(x + 1, z + 1, 2.28);
     }
   }
+  // Satellite roof patches with street-facing axes, prefiltered to the replay shoreline.
+  const regionalHomes = [];
+  for (let i = 0; i < network.homes.length; i += 3) {
+    const [east, south, angle] = network.homes[i],
+      x = east / 10,
+      z = south / 10;
+    if (
+      [
+        [0, 0],
+        [1, 0],
+        [-1, 0],
+        [0, 1],
+        [0, -1],
+      ].some(([a, b]) => onTrail(x + a, z + b))
+    )
+      continue;
+    const y = ground.surface(x, z);
+    if (!Number.isFinite(y) || y < 0.1 || y > 15) continue;
+    regionalHomes.push({
+      x,
+      y,
+      z,
+      yaw: angle / 100,
+      size: 2.28 + 0.09 * (i % 4),
+      type: i % 4,
+      outer: true,
+    });
+  }
+  const allHomes = placements.concat(regionalHomes);
   // Use the model footprint and yaw for each packed-earth courtyard.
-  const regionalYards = canvas(2048);
-  regionalYards.translate(160, 560);
+
   function drawYard(ctx, h, box) {
     const w = (box.max.x - box.min.x) * h.size,
       d = (box.max.z - box.min.z) * h.size;
@@ -584,9 +642,13 @@ export async function landscape(
       );
       model.updateMatrixWorld(true);
       const box = new T.Box3().setFromObject(model);
-      const houses = placements.filter((p) => p.type === type);
+      const houses = allHomes.filter((p) => p.type === type);
       for (const h of houses)
-        drawYard(h.x < 635 && h.z < 550 ? paths : regionalYards, h, box);
+        drawYard(
+          !h.outer && h.x < 635 && h.z < 550 ? paths : regionalYards,
+          h,
+          box,
+        );
       model.traverse((o) => {
         if (!o.isMesh) return;
         const mat = o.material;
@@ -859,7 +921,7 @@ export async function landscape(
   }
   // Thin only near houses, after all vegetation sources have been merged.
   const yards = new Set();
-  for (const h of placements) {
+  for (const h of allHomes) {
     const i = Math.round(h.x / 3),
       j = Math.round(h.z / 3);
     for (let u = -2; u <= 2; u++)
@@ -870,6 +932,7 @@ export async function landscape(
     yardCount = 0;
   for (const tree of plants) {
     const [x, z] = tree;
+    if (regionalTrail(x, z)) continue;
     if (
       x > 178 &&
       x < 445 &&
@@ -1247,7 +1310,7 @@ export async function landscape(
     }
   }
 
-  const lit = placements.filter((_, i) => i % 5 === 1);
+  const lit = allHomes.filter((_, i) => i % 5 === 1);
   const lamps = new T.BufferGeometry(),
     coords = [];
   lit.forEach(({ x, y, z, yaw, size }) => {
@@ -1300,7 +1363,10 @@ export async function landscape(
     trees: plants.length,
     rejected,
     plants: plants.length + brush.count,
-    homes: placements.length,
+    homes: allHomes.length,
+    regionalHomes: regionalHomes.length,
+    lieyuHomes: regionalHomes.filter((h) => h.x < 0).length,
+    roads: network.roads.length,
     local: obstacles.length,
     blocks: villages.map(
       ([x, z]) =>

@@ -998,6 +998,7 @@ export function createCinema({
     mist.density =
       (0.0027 + 0.0031 * key) *
       u.haze.value *
+      (1 - 0.94 * smooth((seconds - 108) / 4)) *
       (1 - 0.81 * airView) *
       (1 - 0.89 * fleetView) *
       (0.23 + 0.77 * smooth((seconds - 5) / 4));

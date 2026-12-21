@@ -33,7 +33,7 @@ export function shoreSurface(T, base, meshes, cliff, height) {
         right = Math.max(a.x, b.x, c.x);
       const near = Math.min(a.z, b.z, c.z),
         far = Math.max(a.z, b.z, c.z);
-      if (left > 1550 || right < -500 || near > 1300 || far < -1510) continue;
+      if (left > 1550 || right < -640 || near > 1300 || far < -1510) continue;
       const det = (b.z - c.z) * (a.x - c.x) + (c.x - b.x) * (a.z - c.z);
       if (Math.abs(det) < 1e-8) continue;
       for (let x = Math.floor(left / 8); x <= Math.floor(right / 8); x++)
@@ -56,15 +56,17 @@ export function shoreSurface(T, base, meshes, cliff, height) {
     return y;
   }
   const footing = (x, z) =>
-    Math.max(
-      0.35,
-      height(x, z),
-      ground(x, z),
-      ground(x - 1, z),
-      ground(x + 1, z),
-      ground(x, z - 1),
-      ground(x, z + 1),
-    );
+    Math.abs(x - cliff[0]) < 78 && Math.abs(z - cliff[1]) < 39
+      ? Math.max(0.35, ground(x, z))
+      : Math.max(
+          0.35,
+          height(x, z),
+          ground(x, z),
+          ground(x - 1, z),
+          ground(x + 1, z),
+          ground(x, z - 1),
+          ground(x, z + 1),
+        );
   footing.surface = ground;
   return footing;
 }

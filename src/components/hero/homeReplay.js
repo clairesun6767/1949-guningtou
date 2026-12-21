@@ -313,6 +313,7 @@ export function startReplay(win, data, onFailure) {
       const x = X(118.285 + 0.085 * uv.getX(i)),
         z = Z(24.44 + 0.06 * uv.getY(i));
       const d = lakeDistance(x, z);
+      pos.setY(i, pos.getY(i) + 0.012 * headland(x, z));
       if (d < 6)
         pos.setY(
           i,
@@ -346,65 +347,31 @@ export function startReplay(win, data, onFailure) {
     return map;
   }
 
-  // Illustrative weathered bluff. Sample its upper surface with the terrain so feet and vegetation follow the relief.
-  function buildBeishanBluff() {
-    const geo = new T.BufferGeometry(),
-      positions = [],
-      colors = [],
-      indices = [];
-    const rows = 66,
-      cols = 212;
-    for (let i = 0; i <= cols; i++) {
-      const u = i / cols,
-        x = cliff[0] - 26 + u * 52;
-      const taper = smooth(u * 5) * smooth((1 - u) * 5);
-      const lip = Math.max(
-        beach(x) + 3,
-        cliff[1] + 6 + 1.5 * Math.sin(x * 0.42) + 0.68 * Math.sin(x * 1.5),
-      );
-      const ridge = 9.7 + 0.46 * Math.sin(0.58 * x) + 0.27 * Math.sin(1.83 * x);
-      for (let j = 0; j <= rows; j++) {
-        const t = j / rows,
-          f = Math.min(1, t / 0.5);
-        const fracture =
-          Math.sin(2.5 * x + t * 8) * Math.sin(x * 0.85 - t * 13) +
-          0.37 * Math.sin(4.2 * x - t * 32);
-        const z =
-          lip + (t < 0.5 ? f * 3.4 : 3.4 + (t - 0.5) * 44) + fracture * 0.44;
-        const y =
-          height(x, z) -
-          1.5 +
-          taper *
-            (ridge * f * (1 - smooth((t - 0.52) / 0.48)) + 0.18 * fracture);
-        positions.push(x, y, z);
-        const tint = new T.Color(0x654838).lerp(
-          new T.Color(0xb68155),
-          0.52 + 0.24 * fracture + 0.14 * Math.sin(f * 39 + x * 0.34),
-        );
-        tint
-          .lerp(new T.Color(0x79763e), smooth((t - 0.43) / 0.15))
-          .multiplyScalar(0.69 + 0.34 * f + 0.13 * fracture);
-        colors.push(tint.r, tint.g, tint.b);
-        const k = i * (rows + 1) + j;
-        if (i && j)
-          indices.push(k - rows - 2, k - rows - 1, k, k - rows - 2, k, k - 1);
-      }
-    }
-    geo.setIndex(indices);
-    geo.setAttribute("position", new T.Float32BufferAttribute(positions, 3));
-    geo.setAttribute("color", new T.Float32BufferAttribute(colors, 3));
-    geo.computeVertexNormals();
-    const bluff = mesh(
-      geo,
-      new T.MeshStandardMaterial({
-        vertexColors: true,
-        roughness: 0.98,
-        side: T.DoubleSide,
-      }),
+  // Lift the whole headland from the village to a narrow seaward scarp.
+  function headland(x, z) {
+    const offset = x - cliff[0];
+    if (offset < -62 || offset > 76 || z > north[1] + 8 || z < cliff[1] - 4)
+      return 0;
+    const shore = Math.max(
+      beach(x - 7),
+      beach(x - 3),
+      beach(x),
+      beach(x + 3),
+      beach(x + 7),
     );
-    bluff.castShadow = bluff.receiveShadow = true;
-    bluff.updateMatrixWorld(true);
-    return bluff;
+    const lip = Math.max(
+      shore + 3.5,
+      cliff[1] + 4 + 0.003 * offset * offset + 0.46 * Math.sin(x * 0.32),
+    );
+    const width = smooth((offset + 62) / 35) * smooth((76 - offset) / 41);
+    const rise = smooth((north[1] + 8 - z) / Math.max(1, north[1] + 8 - lip));
+    return (
+      8.5 *
+      width *
+      rise *
+      smooth((z - lip) / 3.2) *
+      smooth((lakeDistance(x, z) - 3) / 10)
+    );
   }
   const study = { value: true };
   let comparing = false,
@@ -554,7 +521,7 @@ export function startReplay(win, data, onFailure) {
     footing = shoreSurface(
       T,
       base,
-      [l.terrainMesh, r.terrainMesh, buildBeishanBluff()],
+      [l.terrainMesh, r.terrainMesh],
       cliff,
       height,
     );
@@ -577,6 +544,7 @@ export function startReplay(win, data, onFailure) {
       lakeDistance,
       coverImage,
       study,
+      islet,
     );
     if (land.field && land.field.gap > 15) {
       hits.at(-1)[1] = land.field.x;
@@ -623,7 +591,7 @@ export function startReplay(win, data, onFailure) {
       $("#source").textContent = modern.value
         ? "Sentinel-2 · 2026/12/03 · Contains modified Copernicus Sentinel data (2026)"
         : colour.value
-          ? "農田地景重建 · 周邊 USGS Landsat 5（2011）· 示意"
+          ? "路網 OpenFreeMap · 聚落 Sentinel-2 · 周邊 USGS Landsat 5（2011）· 示意"
           : "地形示意";
       $("#rebuildNote").hidden = modern.value || !colour.value;
       render();
@@ -719,7 +687,9 @@ export function startReplay(win, data, onFailure) {
  vec3 soil=parcel.rgb*parcel.rgb*(.55+clamp(lum*1.65,.08,.9));
  diffuseColor.rgb=mix(diffuseColor.rgb,soil*vec3(.96,1.055,.97),valid*parcel.a*.25);
  float localDirt=texture2D(trails,vec2(farmUV.x,1.-farmUV.y)).r*valid;
- float outerDirt=texture2D(trails,vec2(islandUV.x,1.-islandUV.y)).g;
+ vec2 roadUV=(ground58+vec2(640.,560.))/2048.;
+ float outerDirt=texture2D(trails,vec2(roadUV.x,1.-roadUV.y)).g;
+ outerDirt=smoothstep(.025,.76,outerDirt)*step(0.,min(roadUV.x,roadUV.y))*step(max(roadUV.x,roadUV.y),1.);
  float dirt=max(localDirt,outerDirt);
  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.52,.325,.15)*(.75+.43*ridgeNoise(p*3.)),dirt*.86);
  {
@@ -808,6 +778,11 @@ export function startReplay(win, data, onFailure) {
  float ripple=sin(ground58.y*9.+sin(ground58.x*1.7)+.4*sin(ground58.x*6.3));
  float glint=.006*ripple+.008*pow(max(0.,ripple),10.)+.006*sin(ground58.x*1.8+ground58.y*.41);
  vec3 waterColour=mix(vec3(.24,.29,.17),vec3(.021,.135,.129)+glint,smoothstep(.35,1.,pondMask));
+ // Expose ochre strata only on the steep sea-facing slope.
+ vec2 bluffDelta=ground58-vec2(${cliff[0].toFixed(3)},${cliff[1].toFixed(3)});
+ float scarp=(1.-smoothstep(.44,.84,abs(inverseTransformDirection(normalize(cross(dFdx(vViewPosition),dFdy(vViewPosition))),viewMatrix).y)))*(1.-smoothstep(.8,1.,length(bluffDelta/vec2(70.,36.))));
+ float erosion=.6*ridgeNoise(ground58*vec2(.64,1.4))+.4*ridgeNoise(ground58*4.);
+ diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.22,.117,.062),vec3(.53,.35,.194),erosion),scarp);
  diffuseColor.rgb=mix(diffuseColor.rgb,waterColour,pondMask);
  }
  if(modern){
