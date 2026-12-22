@@ -82,7 +82,7 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
   const [camera, setCamera] = useState<Camera>("immersive");
   const [chapter, setChapter] = useState(0);
   const [error, setError] = useState(false);
-  const url = (view: Camera) => base + "/media/replay/" + view + ".mp4";
+  const url = (view: Camera) => base + "/media/replay/" + view + "-1080p30.mp4";
   function seek(time: number) {
     const video = player.current!;
     setChapter(chapters.findLastIndex((start) => start <= time));
@@ -128,7 +128,7 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
       <video
         ref={player}
         src={url("immersive")}
-        poster={base + "/media/replay/" + camera + "-poster.jpg"}
+        poster={base + "/media/replay/" + camera + "-1080p30-poster.jpg"}
         controls
         playsInline
         preload="metadata"
@@ -181,12 +181,12 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
             ))}
           </select>
         </label>
-        <a href={url(camera)} download={"Guningtou-" + camera + ".mp4"}>
+        <a href={url(camera)} download={"Guningtou-" + camera + "-1080p30.mp4"}>
           {lang === "en"
-            ? "Download MP4"
+            ? "Download MP4 · 1080p · 30 fps"
             : lang === "zh-cn"
-              ? "下载影片"
-              : "下載影片"}
+              ? "下载影片 · 1080p · 30 fps"
+              : "下載影片 · 1080p · 30 fps"}
         </a>
         <details>
           <summary>{t.credit}</summary>

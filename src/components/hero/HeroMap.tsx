@@ -92,10 +92,10 @@ function DesktopReplay({ base, lang }: Required<Props>) {
           {["immersive", "flat", "angle"].map((v, i) => (
             <a
               key={v}
-              download={"Guningtou-" + v + ".mp4"}
-              href={base + "/media/replay/" + v + ".mp4"}
+              download={"Guningtou-" + v + "-1080p30.mp4"}
+              href={base + "/media/replay/" + v + "-1080p30.mp4"}
             >
-              {["沉浸", "平面", "45°"][i]} · MP4
+              {["沉浸", "平面", "45°"][i]} · 1080p · 30 fps · MP4
             </a>
           ))}
         </nav>
