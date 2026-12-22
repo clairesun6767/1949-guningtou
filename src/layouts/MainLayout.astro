@@ -1,5 +1,6 @@
 ---
 import '../styles/global.css';
+import PageLandscape from '../components/museum/PageLandscape.astro';
 import { sitePath, LANGS } from '../data/paths';
 import { UI } from '../i18n/ui';
 import { TRADITIONAL_TO_SIMPLIFIED } from '../i18n/historicalContent';
@@ -104,8 +105,8 @@ function isGroupCurrent(group: { href?: string; activeHrefs?: string[]; items: {
       <div class="museum-container museum-header__inner">
         <a href={pathFor('')} class="museum-brand" aria-label={`${t('siteTitle')} — ${t('home')}`}>
           <span class="museum-brand__copy">
-            <span class="museum-brand__name">{t('siteTitle')}</span>
-            <span class="museum-brand__tagline">{t('siteTagline')} · {t('footerPeace')}</span>
+            <span class="museum-brand__name">{lang === 'en' ? t('siteTitle') : '1949　' + t('siteTitle').replace(/ 1949$/, '')}</span>
+            <span class="museum-brand__tagline">{t('siteTagline')}<span class="museum-brand__peace"> · {t('footerPeace')}</span></span>
           </span>
         </a>
 
@@ -124,6 +125,7 @@ function isGroupCurrent(group: { href?: string; activeHrefs?: string[]; items: {
             <summary aria-label="Open navigation menu"></summary>
             <div class="museum-mobile-menu__panel">
               <a href={pathFor('')} class="museum-mobile-menu__home" aria-current={isCurrent('') ? 'page' : undefined}>{t('home')}</a>
+              <a href={pathFor("replay")} class="museum-mobile-menu__home" aria-current={isCurrent("replay") ? "page" : undefined}>{lang==="en" ? "Battle replay" : lang==="zh-cn" ? "战役推演" : "戰役推演"}</a>
               {navGroups.map((group) => (
                 <details open={isGroupCurrent(group)}>
                   <summary>
@@ -144,6 +146,7 @@ function isGroupCurrent(group: { href?: string; activeHrefs?: string[]; items: {
         <div class="museum-container">
           <nav class="museum-nav" aria-label="Primary navigation">
             <a href={pathFor('')} class="museum-nav__link" aria-current={isCurrent('') ? 'page' : undefined}>{t('home')}</a>
+            <a href={pathFor("replay")} class="museum-nav__link" aria-current={isCurrent("replay") ? "page" : undefined}>{lang==="en" ? "Battle replay" : lang==="zh-cn" ? "战役推演" : "戰役推演"}</a>
             {navGroups.map((group) => (
               <details class="museum-nav__group">
                 <summary class:list={['museum-nav__summary', isGroupCurrent(group) && 'museum-nav__summary--current']}>
@@ -162,6 +165,7 @@ function isGroupCurrent(group: { href?: string; activeHrefs?: string[]; items: {
     </header>
 
     <main id="main-content" class="flex-1">
+      <PageLandscape lang={lang} />
       <slot />
     </main>
 

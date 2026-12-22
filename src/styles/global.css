@@ -1162,7 +1162,7 @@ a:hover {
 
 .museum-header__inner {
   display: flex;
-  min-height: 64px;
+  min-height: 52px;
   align-items: center;
   justify-content: space-between;
   gap: 24px;
@@ -1181,8 +1181,7 @@ a:hover {
 }
 
 .museum-brand__copy {
-  display: grid;
-  gap: 2px;
+  display:flex;align-items:baseline;gap:clamp(12px,1.6vw,28px);min-width:0;
 }
 
 .museum-brand__name {
@@ -3245,81 +3244,9 @@ a:hover {
 }
 
 /* --- Guningtou then / now page --- */
-.then-now-page {
-  background: var(--bg-paper);
-  color: var(--text-primary);
-}
-
-.then-now-hero {
-  min-height: min(72vh, 720px);
-  position: relative;
-  overflow: hidden;
-  background: var(--bg-primary);
-  color: var(--text-inverse);
-}
-
-.then-now-hero__image,
-.then-now-hero__veil {
-  position: absolute;
-  inset: 0;
-}
-
-.then-now-hero__image img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 42%;
-  opacity: .6;
-  filter: saturate(.72) contrast(1.08);
-}
-
-.then-now-hero__veil {
-  background: linear-gradient(90deg, rgba(23, 23, 19, .94) 0%, rgba(23, 23, 19, .76) 42%, rgba(23, 23, 19, .24) 100%), linear-gradient(0deg, rgba(23, 23, 19, .84), transparent 48%);
-}
-
-.then-now-hero__content {
-  min-height: min(72vh, 720px);
-  display: flex;
-  position: relative;
-  z-index: 1;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  padding-block: clamp(88px, 12vw, 160px);
-}
-
-.then-now-hero__content .museum-kicker {
-  color: var(--accent-primary);
-}
-
-.then-now-hero h1 {
-  max-width: 780px;
-  margin: 18px 0 20px;
-  color: var(--text-inverse);
-  font-family: var(--font-serif);
-  font-size: clamp(3rem, 8vw, 7rem);
-  font-weight: 600;
-  letter-spacing: -.04em;
-  line-height: .98;
-}
-
-.then-now-hero__description {
-  max-width: 620px;
-  margin: 0;
-  color: var(--text-inverse-muted);
-  font-family: var(--font-serif);
-  font-size: clamp(1.1rem, 2vw, 1.45rem);
-  line-height: 1.9;
-}
-
-.then-now-hero__note {
-  max-width: 680px;
-  margin: 24px 0 30px;
-  border-left: 2px solid var(--accent-primary);
-  color: var(--text-inverse-muted);
-  font-size: .84rem;
-  line-height: 1.8;
-  padding-left: 14px;
+.then-now-note {
+  display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  flex-wrap:wrap;margin-bottom:2rem;color:#554b39;font-size:.9rem;
 }
 
 .then-now-index {
@@ -4098,24 +4025,6 @@ a:hover {
     font-size: 1.05rem;
   }
 
-  .then-now-hero,
-  .then-now-hero__content {
-    min-height: 600px;
-  }
-
-  .then-now-hero__content {
-    justify-content: flex-end;
-    padding-bottom: 48px;
-  }
-
-  .then-now-hero h1 {
-    font-size: clamp(2.65rem, 14vw, 4.2rem);
-  }
-
-  .then-now-hero__description {
-    font-size: 1rem;
-  }
-
   .then-now-activation-research__intro,
   .then-now-activation-list {
     grid-template-columns: 1fr;
@@ -4222,4 +4131,112 @@ a:hover {
 
 .hero-marker-label::before {
   border-top-color: rgba(23, 23, 19, .86) !important;
+}
+
+/* Coastal exhibition and reading rooms */
+:root {
+  --bg-primary:#10242b;
+  --bg-secondary:#18343c;
+  --bg-paper:#f2efe6;
+  --bg-elevated:#fffdf7;
+  --border-subtle:#cecabe;
+  --accent-primary:#d2b47e;
+  --accent-primary-dark:#705029;
+  --font-serif:'Noto Serif TC','Noto Serif SC','Songti TC','PMingLiU',Georgia,serif;
+  --space-section:clamp(3rem,6vw,6rem);
+  --radius-sm:0px;
+  --radius-photo:0px;
+  --shadow-photo:none;
+}
+.museum-header,.museum-header__nav-row {background:#10242b}
+.museum-brand__name {letter-spacing:.09em}
+.museum-footer {border-top:4px solid #b69969}
+.museum-site :focus-visible {outline:3px solid #ba7935;outline-offset:4px}
+#replay,#days {scroll-margin-top:130px}
+.museum-home-timeline {background:#e4e7e1}
+.museum-home-days {display:block;border-bottom:1px solid #a8b1ab}
+.museum-home-days .museum-day-card {
+  display:grid;grid-template-columns:1fr 1.4fr 2fr 1fr;gap:2vw;align-items:center;
+  min-height:0;background:transparent;border:0;border-top:1px solid #a8b1ab;padding:1.6rem 0;
+}
+.museum-home-days .museum-day-card:hover {background:#f6f4ed;transform:none;box-shadow:none}
+.museum-day-card .museum-kicker {display:none}
+.museum-day-card :is(h3,p,.museum-citation) {margin:0}
+.museum-day-card__date {color:#204351;font-family:Georgia,serif;font-variant-numeric:tabular-nums}
+.museum-page .museum-section-heading:first-child {
+  padding-bottom:clamp(1.5rem,4vw,4rem);border-bottom:1px solid #81918e;
+}
+.museum-section-heading .museum-title {text-wrap:balance;line-height:1.3;letter-spacing:.015em}
+.museum-deck {max-width:66ch;line-height:1.9}
+.museum-reading {line-height:1.95;text-wrap:pretty}
+.museum-site .museum-person-card {overflow:hidden;padding:1.5rem}
+.museum-site .museum-person-card__image {margin:-1.5rem -1.5rem 1.5rem}
+.museum-site :is(.museum-archive-card,.museum-evidence-card,.museum-home-event) {
+  border:0;border-top:2px solid #405d62;background:transparent;padding:1.5rem 0;
+}
+.museum-timeline-entry__time {font-variant-numeric:tabular-nums;color:#345560}
+.museum-timeline-entry__button[aria-expanded="true"] {background:var(--bg-elevated);border-color:#829994}
+@media(min-width:960px){
+  .museum-page .museum-container > .museum-section-heading:first-child:not(.museum-section-heading--center) {
+    display:grid;grid-template-columns:1fr 1fr;gap:1rem 5%;align-items:end;
+  }
+  .museum-page .museum-container > .museum-section-heading:first-child .museum-kicker {grid-column:1/-1}
+  .museum-home-evidence .museum-grid {gap:4vw}
+}
+@media(max-width:850px){
+  .museum-home-days .museum-day-card {grid-template-columns:5rem 1fr;gap:.8rem}
+  .museum-day-card :is(p,.museum-citation) {grid-column:2}
+}
+
+/* Keep both flat, weathered margins visible at every viewport width. */
+main:has(.landscape) {
+  --stock:url("/1949-guningtou/images/paper.webp");
+  position:relative;
+  isolation:isolate;
+  background:#e6e2d9;
+  color:#1d3336;
+}
+main:has(.landscape)::before {
+  content:"";
+  position:fixed;
+  inset:0;
+  filter:saturate(.52);
+  background:linear-gradient(90deg,#392f251f,transparent 11% 89%,#392f251f),url("/1949-guningtou/images/aged-paper.webp") center/100% 100% no-repeat;
+  z-index:-1;
+  pointer-events:none;
+}
+main:has(.landscape) .museum-page :is(.museum-container,.museum-reading) {
+  width:min(88%,var(--layout-max));
+}
+main:has(.landscape) .museum-page .museum-reading {max-width:var(--reading-max)}
+main:has(.landscape) :is(.museum-card:not(.museum-card--dark),.museum-paper,.museum-timeline-entry__detail,.museum-content-card) {
+  background-color:#fffaf19c;
+  background-image:linear-gradient(#fffcf4a6,#fffcf4a6),var(--stock);
+  background-size:auto,580px;
+  border-color:#a89b8066;
+}
+main:has(.landscape) .museum-title {color:#19363b}
+main:has(.landscape) .museum-kicker {color:#73512d}
+main:has(.landscape) .museum-card--dark .museum-kicker {color:#e2c592}
+main:has(.landscape) .museum-deck {color:#423f34}
+main:has(.landscape) .museum-home-timeline {background:transparent}
+main:has(.landscape) .museum-day-card {background:none}
+
+.museum-brand {min-width:0}
+.museum-brand__name {white-space:nowrap}
+.museum-brand__tagline {white-space:nowrap;text-overflow:ellipsis}
+@media(max-width:1100px) {
+  .museum-brand__peace {display:none}
+}
+@media(max-width:600px) {
+  .museum-header__inner {gap:6px}
+  .museum-brand__name {font-size:.86rem;letter-spacing:.025em}
+  .museum-brand__copy {gap:8px}
+  .museum-brand__tagline {font-size:.62rem}
+  html:not([lang="en"]) .panels span {white-space:nowrap}
+  html[lang="en"] .panels span {font-size:.72rem;min-height:3.5rem}
+  .museum-header__inner {min-height:52px}
+}
+@media(max-width:370px) {
+  .museum-brand__tagline {display:none}
 }

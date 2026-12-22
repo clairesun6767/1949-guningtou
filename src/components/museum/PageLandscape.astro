@@ -1,0 +1,31 @@
+---
+import { publicArchiveMedia } from '../../data/mediaCatalog';
+import { sitePath } from '../../data/paths';
+const { lang } = Astro.props;
+const route = Astro.url.pathname.split('/'+lang+'/')[1]?.split('/')[0] ?? '';
+const views: Record<string,string> = {
+  'then-and-now':'g-battle-museum-2013', timeline:'guningtou-beach-2015', context:'beishan-cliff-2022', analysis:'historical-battle-map',
+  aftermath:'lincuo-memorial-2019', figures:'li-guangqian-shrine-2014', locations:'beishan-cliff-2022',
+  stories:'beishan-old-house-2018', sources:'aerial-1944a', archive:'g-battle-museum-2013',
+  artifacts:'culture-wang-wan-nien-01', weapons:'w012-exterior', perspectives:'beishan-broadcast-wall-2013',
+  about:'guningtou-arch-2012', guide:'guningtou-beach-2015', 'battlefield-os':'aerial-1944a',
+  background:'beishan-cliff-2022', peace:'peace-li-ancestral-hall-2019',
+};
+const photo = publicArchiveMedia.find(item => views[route] && item.src.split('/').pop()?.split('.')[0] === views[route]);
+const en = lang==='en';
+---
+{photo && <figure class="landscape">
+  <img src={sitePath(photo.src)} alt={en ? photo.titleEn : photo.titleZh} />
+  <figcaption>
+    <a href={photo.sourceUrl}>{route === "artifacts" && "1967–1968 · CC BY 3.0 TW+ · "}{en ? photo.titleEn : photo.titleZh}　·　{en ? photo.sourceEn : photo.sourceZh}</a>
+  </figcaption>
+</figure>}
+<style>
+  .landscape {position:relative;margin:0;background:linear-gradient(120deg,#1a3137,#524c3d);overflow:hidden;isolation:isolate}
+  img {display:block;width:100%;height:clamp(210px,22vw,410px);object-fit:cover;filter:grayscale(.94) sepia(.36) contrast(1.15) brightness(.91);mix-blend-mode:luminosity;opacity:.92}
+  .landscape::after {content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,#06181e73),url("/1949-guningtou/images/paper.webp");background-size:cover,500px;mix-blend-mode:soft-light;opacity:.72}
+  figcaption {z-index:1;position:absolute;inset:auto 0 0;text-align:right;padding:5rem 5% 1rem;background:linear-gradient(transparent,#06151de6);font-size:.77rem;line-height:1.65}
+  figcaption a {color:#fff9ef}
+  figcaption a:hover {text-decoration:underline}
+  .landscape + :global(.museum-page) {padding-top:clamp(2rem,3vw,4rem)}
+</style>

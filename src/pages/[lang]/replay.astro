@@ -1,0 +1,17 @@
+---
+
+import MainLayout from '../../layouts/MainLayout.astro';
+import HeroMap from '../../components/hero/HeroMap';
+const lang = Astro.params.lang ?? "zh-tw";
+export function getStaticPaths() {
+  return [
+    { params: { lang: 'zh-tw' } },
+    { params: { lang: 'zh-cn' } },
+    { params: { lang: 'en' } },
+  ];
+}
+---
+
+<MainLayout lang={lang} title={lang==="en" ? "Battle replay · 1949" : lang==="zh-cn" ? "战役推演 · 1949" : "戰役推演 · 1949"}>
+  <HeroMap client:only="react" base="/1949-guningtou" lang={lang} />
+</MainLayout>

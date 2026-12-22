@@ -143,21 +143,14 @@ const labels = {
 ---
 
 <MainLayout lang={lang} title={`${text(thenNowHero.title)} · 1949 古寧頭`}>
-  <div class="then-now-page">
-    <section class="then-now-hero" aria-labelledby="then-now-title">
-      <div class="then-now-hero__image">
-        <img src={sitePath('media/guningtou/then-now/g-battle-museum-2013.jpg')} alt={isEnglish ? 'Guningtou Battle Museum in 2013' : '2013 年古寧頭戰史館'} loading="eager" decoding="async" />
+  <div class="museum-page then-now-page">
+    <div class="museum-container">
+      <SectionHeading level={1} eyebrow={text(thenNowHero.subtitle)} title={text(thenNowHero.title)} description={text(thenNowHero.description)} />
+      <div class="then-now-note">
+        <p>{text(thenNowHero.note)}</p>
+        <a class="museum-link" href={sitePath('map', lang)}>{text(labels.openMap)} →</a>
       </div>
-      <div class="then-now-hero__veil"></div>
-      <div class="museum-container then-now-hero__content">
-        <div class="museum-kicker">{text(thenNowHero.subtitle)}</div>
-        <h1 id="then-now-title">{text(thenNowHero.title)}</h1>
-        <p class="then-now-hero__description">{text(thenNowHero.description)}</p>
-        <p class="then-now-hero__note">{text(thenNowHero.note)}</p>
-        <a class="museum-button" href={sitePath('map', lang)}>{text(labels.openMap)}</a>
-      </div>
-    </section>
-
+    </div>
     <nav class="then-now-index" aria-label={isEnglish ? 'Then and now sections' : '今昔頁面區段'}>
       <div class="museum-container then-now-index__grid">
         {thenNowSections.map((section) => (
