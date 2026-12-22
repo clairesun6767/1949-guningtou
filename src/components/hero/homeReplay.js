@@ -1321,8 +1321,8 @@ export function startReplay(win, data, onFailure) {
       used.push(el.getBoundingClientRect());
     for (let a of [...places, ...moving.map((u) => u.tag)].sort(
       (a, b) =>
-        Number(b.el.textContent === "雙鯉湖") -
-        Number(a.el.textContent === "雙鯉湖"),
+        Number(b.el.textContent.match(/^(雙鯉湖|北山斷崖)$/) !== null) -
+        Number(a.el.textContent.match(/^(雙鯉湖|北山斷崖)$/) !== null),
     )) {
       let el = a.el;
       if (el.hidden) {
@@ -1347,6 +1347,7 @@ export function startReplay(win, data, onFailure) {
         let l = a.x + x - w / 2,
           t = a.y + y - h / 2;
         if (
+          el.textContent !== "北山斷崖" &&
           el.textContent !== "雙鯉湖" &&
           (l < 1 ||
             l + w > win.innerWidth ||
@@ -1803,6 +1804,7 @@ export function startReplay(win, data, onFailure) {
       let a = ((p.x + 1) * win.innerWidth) / 2,
         b = ((1 - p.y) * win.innerHeight) / 2;
       el.hidden =
+        !flat ||
         (!overview && time >= 16) ||
         Math.abs(p.x) > 0.99 ||
         Math.abs(p.y) > 0.94;
@@ -2935,6 +2937,7 @@ export function startReplay(win, data, onFailure) {
       seconds,
       cinema.active ? cinema.camera : camera,
       cinema.active,
+      flat,
     );
     $("#chapter").textContent = "10/" + (24 + Math.floor(minute / 1440));
     $("#hour").textContent =

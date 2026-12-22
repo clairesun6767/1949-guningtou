@@ -186,7 +186,7 @@ export function createContextLayer({
     for (const { gun, x, z } of posts)
       gun.position.set(x, ground(x, z) ?? 0, z);
   }
-  function draw(t, cam, immersive) {
+  function draw(t, cam, immersive, flat) {
     const w = doc.body.clientWidth,
       h = doc.defaultView.innerHeight,
       d = Math.min(2, doc.defaultView.devicePixelRatio);
@@ -220,15 +220,15 @@ export function createContextLayer({
     if (t < 15.8) {
       // Sample fixed routes in world space, clipping near the camera without pinning endpoints to the viewport.
       g.save();
-      g.strokeStyle = gold;
+      g.strokeStyle = immersive ? "#87bbd4bb" : gold;
       g.lineWidth = 1.8;
       g.shadowColor = "#131311";
       g.shadowBlur = 3;
       g.setLineDash([7, 6]);
-      let anchor = null,
+      let wind = null,
         best = Infinity;
-      const segments = [];
       for (const [i, a] of starts.entries()) {
+        if (immersive && t < 10 && i !== 1) continue;
         const path = [
           a,
           [
@@ -240,8 +240,7 @@ export function createContextLayer({
           [530, 225],
         ];
         g.beginPath();
-        let drawing = false,
-          last;
+        let drawing = false;
         for (let j = 1; j < path.length; j++) {
           for (let k = 0; k <= 150; k++) {
             const [x, z] = path[j - 1].map(
@@ -252,55 +251,48 @@ export function createContextLayer({
               drawing = false;
               continue;
             }
-            if (drawing) {
-              g.lineTo(...p);
-              segments.push([last, p]);
-            } else g.moveTo(...p);
-            last = p;
+            if (drawing) g.lineTo(...p);
+            else g.moveTo(...p);
             drawing = true;
-            const score =
-              Math.hypot(p[0] - w * 0.64, p[1] - h * 0.54) +
-              (i === 1 ? 0 : w * 0.24);
             if (
-              score < best &&
-              p[0] > 175 &&
-              p[0] < w - 25 &&
-              p[1] > h * 0.24 &&
-              p[1] < h * 0.77
+              i === 2 &&
+              p[0] > w * 0.52 &&
+              p[0] < w * 0.89 &&
+              p[1] > h * 0.33 &&
+              p[1] < h * 0.78
             ) {
-              best = score;
-              anchor = p;
+              const score = Math.hypot(p[0] - w * 0.76, p[1] - h * 0.57);
+              if (score < best) {
+                best = score;
+                wind = p;
+              }
             }
           }
         }
         g.stroke();
       }
-      if (anchor) {
-        let tx = anchor[0] - 86,
-          ty = anchor[1] - 17;
-        const clear = (x, y) =>
-          segments.every(([[a, b], [c, d]]) => {
-            const u = T.MathUtils.clamp(
-              ((x - a) * (c - a) + (y - b) * (d - b) * 16) /
-                ((c - a) ** 2 + (d - b) ** 2 * 16 || 1),
-              0,
-              1,
-            );
-            return (
-              Math.hypot(x - a - u * (c - a), 4 * (y - b - u * (d - b))) > 83
-            );
-          });
-        for (const dy of [-17, -33, 29, -50, 46, -68, 64]) {
-          if (clear(tx, anchor[1] + dy)) {
-            ty = anchor[1] + dy;
-            break;
-          }
+      if (t < 10 || (flat && !immersive)) {
+        const p = immersive
+          ? project(530, 225, 0.35)
+          : project(365, -377, 0.35);
+        if (
+          p &&
+          p[1] > 0 &&
+          p[1] < h * 0.8 &&
+          (immersive || (p[0] > 65 && p[0] < w - 65))
+        ) {
+          p[0] = T.MathUtils.clamp(p[0], 85, w - 110);
+          const y = immersive ? p[1] + Math.max(35, h * 0.056) : p[1] + 5;
+          if (!immersive) g.clearRect(p[0] - 70, y - 18, 140, 24);
+          label("原定航道往瓊林", p[0], y);
         }
-        label("原定航道往瓊林", tx, ty);
       }
-      if (t >= 5) {
+      if (t >= 5 && (immersive || flat || t < 10)) {
         g.setLineDash([]);
-        g.translate(w * 0.14, immersive ? h * 0.231 : h * 0.35);
+        g.strokeStyle = gold;
+        if (immersive && t >= 10)
+          g.translate(wind?.[0] ?? w * 0.74, (wind?.[1] ?? h * 0.55) - 68);
+        else g.translate(w * 0.14, immersive ? h * 0.231 : h * 0.35);
         for (let j = -1; j <= 1; j++) {
           g.beginPath();
           g.moveTo(18 - j * 4, j * 7);
@@ -313,12 +305,25 @@ export function createContextLayer({
       g.restore();
     }
     const support = (t >= 36 && t < 46) || (t >= 78 && t < 85);
-    if (support)
+    if (support) {
+      const date = doc
+        .querySelector(immersive ? "#lens" : "#chapter")
+        .getBoundingClientRect();
+      const bottom = immersive
+        ? date.bottom
+        : Math.max(
+            date.bottom,
+            doc.querySelector("#hour").getBoundingClientRect().bottom,
+            doc.querySelector("#tide").getBoundingClientRect().bottom,
+          );
       label(
-        "瓊林沙美料羅砲兵支援",
-        Math.max(113, w * 0.133),
-        h * (immersive ? 0.218 : 0.33),
+        "瓊林、沙美、料羅砲兵支援",
+        immersive
+          ? date.left + Math.max(90, Math.min(112, w / 14))
+          : date.left + date.width / 2,
+        bottom + 25,
       );
+    }
     if (!support && (t < 16 || t >= 36)) return;
     for (const [i, { gun, x, z, tx }] of posts.entries()) {
       if (support ? i > 2 : i < 3 || i > 7) continue;

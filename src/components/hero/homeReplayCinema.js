@@ -759,7 +759,7 @@ export function createCinema({
         [-102, -110],
       ];
       if (name === "北山斷崖")
-        slots.unshift([-104, -146], [-86, -114], [0, -148]);
+        slots.unshift([-Math.min(W * 0.12, 152), -Math.min(H * 0.11, 100)]);
       if (el.labelOffset) slots.unshift(el.labelOffset);
       for (const [dx, dy] of slots) {
         const cx = Math.max(7 + w / 2, Math.min(W - w / 2 - 7, x + dx)),
@@ -769,8 +769,11 @@ export function createCinema({
           right = left + w,
           bottom = top + h;
         if (
-          (name !== "雙鯉湖" && (top < 8 || bottom > limit)) ||
-          (name !== "雙鯉湖" &&
+          (name !== "北山斷崖" &&
+            name !== "雙鯉湖" &&
+            (top < 8 || bottom > limit)) ||
+          (name !== "北山斷崖" &&
+            name !== "雙鯉湖" &&
             occupied.some(
               (r) =>
                 right + 6 > r.left &&
@@ -825,6 +828,7 @@ export function createCinema({
       if (obj.visible)
         place(name, obj.position.clone().add(V(0, y, 0)), color, range);
     }
+    if (s >= 70) landmark("北山斷崖", [cliff[0] + 11, cliff[1] + 5]);
     if (s >= 48 && s < 86) place("雙鯉湖", V(134, 1.15, 60), gold, 950);
     if (s >= 11 && s < 16) {
       for (const [name, x, z] of [
@@ -889,7 +893,6 @@ export function createCinema({
     function landmark(name, [x, z], range = 345) {
       place(name, V(x, height(x, z) + 2, z), gold, range);
     }
-    if (s >= 70) landmark("北山斷崖", [cliff[0] + 11, cliff[1] + 5]);
     if (s >= 15) {
       landmark("林厝", lin);
       landmark("北山", north);
