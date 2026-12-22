@@ -796,6 +796,11 @@ export function startReplay(win, data, onFailure) {
  float grainRed=.45*erosion+.34*strata+.21*fleck;
  vec3 stone=mix(vec3(.12,.022,.009),vec3(.62,.16,.058),grainRed);
  stone=mix(stone,vec3(.58,.35,.17),.19*cliffY+.09*strata);
+
+ // Dusty loess and dry stubble, leaving exposed red earth and water distinct.
+ float dryLuma=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+ vec3 loess=dryLuma*vec3(1.33,1.04,.67);
+ diffuseColor.rgb=mix(diffuseColor.rgb,loess,.62+.12*(mottling-.5));
  diffuseColor.rgb=mix(diffuseColor.rgb,stone,weathered*.96);
  diffuseColor.rgb=mix(diffuseColor.rgb,waterColour,pondMask);
  }
@@ -1789,35 +1794,6 @@ export function startReplay(win, data, onFailure) {
     ["浦頭", 181, 207, gold, 48, 67],
   ].map(([n, x, z, c, a, b]) => [pin(n, c), x, z, a, b, n]);
   const eastCallout = pin("蓮河 · 第244團", red);
-  const targets = [
-    [236, "西路｜古寧頭東側", -88, -23],
-    [289, "中路｜湖尾", -16, 40],
-    [411, "東路｜嚨口", 100, -18],
-  ].map(([x, text, ox, oy]) => {
-    const el = document.createElement("div");
-    el.className = "pin place destination";
-    el.textContent = text;
-    document.body.append(el);
-    const z = beach(x);
-    return () => {
-      let p = V(x, 3, z).multiply(scene.scale).project(camera);
-      let a = ((p.x + 1) * win.innerWidth) / 2,
-        b = ((1 - p.y) * win.innerHeight) / 2;
-      el.hidden =
-        !flat ||
-        (!overview && time >= 16) ||
-        Math.abs(p.x) > 0.99 ||
-        Math.abs(p.y) > 0.94;
-      let u = Math.max(65, Math.min(win.innerWidth - 65, a + ox)),
-        v = b + oy;
-      el.style.left = u + "px";
-      el.style.top = v + "px";
-      el.style.setProperty("--d", Math.hypot(a - u, b - v) + "px");
-      el.style.setProperty("--a", Math.atan2(b - v, a - u) + "rad");
-      el.style.setProperty("--px", a - u + "px");
-      el.style.setProperty("--py", b - v + "px");
-    };
-  });
   const reliefLabel = pin("夜間增援 · 古寧頭東側", red);
   // Rasterize offshore distance once. Round joins keep the waterline continuous around bays.
   function islandTide(ring) {
@@ -2165,7 +2141,6 @@ export function startReplay(win, data, onFailure) {
     );
     $("#dot").setAttribute("cx", 10 + (minute - from) / 4);
     $("#dot").setAttribute("cy", 9 + retreat * 33);
-    targets.forEach((f) => f());
     reliefLabel(220, beach(220) - 46, s >= 63 && s < 69.5 && !overview);
     names.forEach(([fn, x, z, a, b]) =>
       fn(x, z, overview ? a === 0 : s >= a && s < b),

@@ -991,7 +991,7 @@ export async function landscape(
   for (const tree of plants) {
     const [x, , z] = tree;
     const draw = Math.sin(x * 31.4 + z * 16.2) * 9357.6;
-    if (draw - Math.floor(draw) < (coastal(x, z) ? 0.017 : 0.145))
+    if (draw - Math.floor(draw) < (coastal(x, z) ? 0.012 : 0.104))
       plants[survivors++] = tree;
   }
   plants.length = survivors;
@@ -1053,10 +1053,10 @@ export async function landscape(
  {
  vec2 q=foliageUv-.5;
  float key=clamp(.5+q.y*.74-q.x*.61,.0,1.);
- vec3 green=mix(vec3(.021,.043,.038),vec3(.185,.20,.08),key*key);
+ vec3 green=mix(vec3(.046,.043,.026),vec3(.234,.191,.104),key*key);
  float leaf=dot(diffuseColor.rgb,vec3(.24,.69,.07));
  float relief=.65+.68*smoothstep(.01,.24,leaf);
- diffuseColor.rgb=mix(green,diffuseColor.rgb*.54,.36)*(.78+.48*key)*relief;
+ diffuseColor.rgb=mix(green,diffuseColor.rgb*.54,.23)*(.78+.48*key)*relief;
  }
  `,
       );
@@ -1097,8 +1097,8 @@ export async function landscape(
     dummy.rotation.set(0, 0, 0);
     dummy.position.set(x, y, z);
     dummy.scale.set(
-      (h * scene.scale.y * crops[id][3]) / crops[id][4],
-      h * scene.scale.y,
+      (0.91 * h * scene.scale.y * crops[id][3]) / crops[id][4],
+      0.8 * h * scene.scale.y,
       1,
     );
     dummy.updateMatrix();
@@ -1255,6 +1255,8 @@ export async function landscape(
  float fine=texture2D(leafMap,leafUv*.84).r;
  float twigs=texture2D(leafMap,leafUv*.31).g;
  float dappling=clamp((fine-.5)*.58+(twigs-.5)*.33,-.18,.18);
+ float leafLight=dot(diffuseColor.rgb,vec3(.2126,.7152,.0722));
+ diffuseColor.rgb=mix(diffuseColor.rgb,leafLight*vec3(1.21,1.,.62),.61);
  diffuseColor.rgb=diffuseColor.rgb*(1.+dappling)+vec3(.03,.038,.018)*max(0.,dappling);
  `,
         );
@@ -1336,7 +1338,7 @@ export async function landscape(
           dummy.position.set(x, y, z);
           dummy.rotation.set(0, rnd() * 6.283, 0);
           const k = h * (0.78 + 0.41 * rnd());
-          dummy.scale.set(k, k, k * 1.42);
+          dummy.scale.set(0.91 * k, 0.8 * k, k * 1.29);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
           mesh.setColorAt(

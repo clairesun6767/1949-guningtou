@@ -370,12 +370,15 @@ export function createContextLayer({
       // Two hits per boat before ignition. Other rounds strike the shoreline.
       const hit = !support && (i === 5 || i === 6) && n < 2;
       const boat = fleet[i === 5 ? 8 : 6].o;
+      // Lock the map impact to the volley so panning cannot steer an airborne shell.
+      const mapShot = support && !immersive;
+      const impactTime = mapShot ? 36 + n * period + i * 0.47 + 1.32 : t;
       const px = hit
         ? boat.position.x
         : support
           ? t >= 78
             ? 215 + i * 11
-            : Math.round(345 - 14 * (t - 36)) + i * 7
+            : Math.round(345 - 14 * (impactTime - 36)) + i * 7
           : tx + Math.sin(n * 7 + i) * 14;
       const pz = hit ? boat.position.z : beach(px) + 3;
       let b = project(
@@ -383,7 +386,7 @@ export function createContextLayer({
         pz,
         hit ? boat.position.y + 2 : (ground(px, pz) ?? 0) + 1,
       );
-      if (support) {
+      if (support && immersive) {
         let score = Infinity;
         // Only shells whose impact is visible should end on screen.
         for (let lx = 140; lx < 432; lx += 4) {
@@ -406,33 +409,62 @@ export function createContextLayer({
         }
         if (score === Infinity) b = [w * 1.08, h * (0.48 + i * 0.1)];
       }
-      const a = support
-        ? [-10, h * (0.24 + i * 0.07)]
-        : project(x, z, gun.position.y + 3);
+      const a =
+        support && immersive
+          ? [-10, h * (0.24 + i * 0.07)]
+          : project(x, z, gun.position.y + 3);
       if (!a || !b) continue;
       const travel = support ? 1.32 : 1.08,
         u = Math.min(1, age / travel);
-      const arc = (v) => [
-        a[0] + (b[0] - a[0]) * v,
-        a[1] + (b[1] - a[1]) * v - 48 * v * (1 - v),
-      ];
+      // Orthographic views project the actual emplacement and the vertical rise.
+      const high = mapShot ? project(x, z, gun.position.y + 43) : null;
+      const arc = (v) =>
+        mapShot
+          ? [0, 1].map(
+              (k) =>
+                a[k] +
+                (b[k] - a[k]) * v +
+                4 * v * (1 - v) * ((high ?? a)[k] - a[k]),
+            )
+          : [
+              a[0] + (b[0] - a[0]) * v,
+              a[1] + (b[1] - a[1]) * v - 48 * v * (1 - v),
+            ];
       g.save();
-      if (age < travel) {
+      if (age < travel || mapShot) {
+        // Keep the last part of distant shots legible when the battery is off screen.
+        const span = mapShot
+          ? Math.min(
+              0.64,
+              (w * 0.43) / Math.max(1, Math.hypot(b[0] - a[0], b[1] - a[1])),
+            )
+          : 0.28;
+        if (mapShot)
+          g.globalAlpha = 1 - Math.max(0, age - travel) / (period - travel);
         g.beginPath();
         for (let j = 0; j <= 12; j++)
-          g.lineTo(...arc(Math.max(0, u - 0.28 + (j * 0.28) / 12)));
-        const tail = arc(Math.max(0, u - 0.28)),
+          g.lineTo(...arc(Math.max(0, u - span + (j * span) / 12)));
+        const tail = arc(Math.max(0, u - span)),
           head = arc(u);
         const trail = g.createLinearGradient(...tail, ...head);
         trail.addColorStop(0, "rgba(249,175,78,0)");
         trail.addColorStop(0.45, "rgba(255,189,92,.17)");
         trail.addColorStop(0.85, "rgba(255,218,128,.68)");
         trail.addColorStop(1, "#fff4c9");
+        if (mapShot) {
+          trail.addColorStop(0.64, "rgba(255,200,96,.66)");
+          g.shadowColor = "#4b240c";
+          g.shadowBlur = 4;
+          g.lineWidth = 4;
+          g.strokeStyle = trail;
+          g.stroke();
+        }
         g.lineWidth = 1.8;
         g.strokeStyle = trail;
         g.shadowColor = "#eb9739";
         g.shadowBlur = 3;
         g.stroke();
+        g.globalAlpha = 1;
       }
       const [cx, cy] = arc(u),
         f = Math.max(0, (age - travel) / 1.55),
