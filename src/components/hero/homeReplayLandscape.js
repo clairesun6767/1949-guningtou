@@ -987,14 +987,26 @@ export async function landscape(
       ] > 18
     );
   }
+  const treeHeightScale = 0.8 * 1.5,
+    treeCountScale = 1.2;
+  const extras = [];
   let survivors = 0;
   for (const tree of plants) {
     const [x, , z] = tree;
     const draw = Math.sin(x * 31.4 + z * 16.2) * 9357.6;
-    if (draw - Math.floor(draw) < (coastal(x, z) ? 0.012 : 0.104))
-      plants[survivors++] = tree;
+    const rank = (draw - Math.floor(draw)) / (coastal(x, z) ? 0.012 : 0.104);
+    if (rank < 1) plants[survivors++] = tree;
+    else if (rank < 2) extras.push({ tree, rank });
   }
   plants.length = survivors;
+  // Extend the same seeded selection, preserving existing trees and the coastal bias.
+  extras.sort((a, b) => a.rank - b.rank);
+  const additional = Math.min(
+    extras.length,
+    Math.round(survivors * treeCountScale) - survivors,
+  );
+  for (let i = 0; i < additional; i++) plants.push(extras[i].tree);
+  extras.length = 0;
   const crops = [
     [sheet, 24, 124, 315, 413],
     [sheet, 343, 13, 349, 523],
@@ -1098,7 +1110,7 @@ export async function landscape(
     dummy.position.set(x, y, z);
     dummy.scale.set(
       (0.91 * h * scene.scale.y * crops[id][3]) / crops[id][4],
-      0.8 * h * scene.scale.y,
+      treeHeightScale * h * scene.scale.y,
       1,
     );
     dummy.updateMatrix();
@@ -1338,7 +1350,7 @@ export async function landscape(
           dummy.position.set(x, y, z);
           dummy.rotation.set(0, rnd() * 6.283, 0);
           const k = h * (0.78 + 0.41 * rnd());
-          dummy.scale.set(0.91 * k, 0.8 * k, k * 1.29);
+          dummy.scale.set(0.91 * k, treeHeightScale * k, k * 1.29);
           dummy.updateMatrix();
           mesh.setMatrixAt(i, dummy.matrix);
           mesh.setColorAt(
@@ -1401,7 +1413,7 @@ export async function landscape(
     shrubs: brush.count,
     lit: lit.length,
     roadTrees: roadsideCount,
-    treeHeight: 1.8 * averageHeight,
+    treeHeight: treeHeightScale * 1.8 * averageHeight,
     averageHeight,
     yardTrees: Math.ceil(yardCount / 2),
     yardBefore: yardCount,
