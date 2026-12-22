@@ -2938,6 +2938,7 @@ export function startReplay(win, data, onFailure) {
       cinema.active ? cinema.camera : camera,
       cinema.active,
       flat,
+      boarding,
     );
     $("#chapter").textContent = "10/" + (24 + Math.floor(minute / 1440));
     $("#hour").textContent =

@@ -79,10 +79,11 @@ export function attachUnits(
           o.receiveShadow = true;
           const m = o.material;
           if (boat && !m.userData.hullLift) {
-            m.userData.hullLift = true;
-            m.color.multiplyScalar(2.18);
-            m.emissive.setHex(0x483529);
-            m.emissiveIntensity = 0.73;
+            m.userData.hullLift = {
+              base: m.color.clone(),
+              light: m.emissive.clone(),
+              strength: m.emissiveIntensity,
+            };
           }
           if (id === "m5a1") {
             m.emissive.setHex(0);

@@ -181,12 +181,34 @@ export function createContextLayer({
     scene.add(gun);
     return { name, gun, x, z, tx, tz };
   });
+  const hullMaterials = new Set();
+  let lastHull = null,
+    bright = false;
   function prepare(t) {
+    const hull = fleet[0].o.userData.variants?.junk;
+    const boost = t >= 10 && t < 16;
+    if (hull && hull !== lastHull) {
+      lastHull = hull;
+      hull.traverse((obj) => {
+        if (obj.material?.userData.hullLift) hullMaterials.add(obj.material);
+      });
+      bright = !boost;
+    }
+    if (boost !== bright) {
+      bright = boost;
+      for (const m of hullMaterials) {
+        const { base, light, strength } = m.userData.hullLift;
+        m.color.copy(base).multiplyScalar(boost ? 2.18 : 1);
+        if (boost) m.emissive.setHex(0x483529);
+        else m.emissive.copy(light);
+        m.emissiveIntensity = boost ? 0.73 : strength;
+      }
+    }
     ship.visible = t >= 79.8 && t < 96;
     for (const { gun, x, z } of posts)
       gun.position.set(x, ground(x, z) ?? 0, z);
   }
-  function draw(t, cam, immersive, flat) {
+  function draw(t, cam, immersive, flat, boarding) {
     const w = doc.body.clientWidth,
       h = doc.defaultView.innerHeight,
       d = Math.min(2, doc.defaultView.devicePixelRatio);
@@ -225,8 +247,7 @@ export function createContextLayer({
       g.shadowColor = "#131311";
       g.shadowBlur = 3;
       g.setLineDash([7, 6]);
-      let wind = null,
-        best = Infinity;
+
       for (const [i, a] of starts.entries()) {
         if (immersive && t < 10 && i !== 1) continue;
         const path = [
@@ -254,23 +275,38 @@ export function createContextLayer({
             if (drawing) g.lineTo(...p);
             else g.moveTo(...p);
             drawing = true;
-            if (
-              i === 2 &&
-              p[0] > w * 0.52 &&
-              p[0] < w * 0.89 &&
-              p[1] > h * 0.33 &&
-              p[1] < h * 0.78
-            ) {
-              const score = Math.hypot(p[0] - w * 0.76, p[1] - h * 0.57);
-              if (score < best) {
-                best = score;
-                wind = p;
-              }
-            }
           }
         }
         g.stroke();
       }
+      // Mask only the route ink, before placing labels. Bounds follow each model through camera changes.
+      function mask(obj, rx, lo, hi, rz) {
+        let left = w,
+          top = h,
+          right = 0,
+          bottom = 0;
+        for (const x of [-rx, rx])
+          for (const z of [-rz, rz])
+            for (const y of [lo, hi]) {
+              const p = new T.Vector3(x, y, z)
+                .applyMatrix4(obj.matrixWorld)
+                .project(cam);
+              if (Math.abs(p.z) > 1) continue;
+              const sx = ((1 + p.x) * w) / 2,
+                sy = ((1 - p.y) * h) / 2;
+              left = Math.min(left, sx);
+              right = Math.max(right, sx);
+              top = Math.min(top, sy);
+              bottom = Math.max(bottom, sy);
+            }
+        if (right > left && bottom > top)
+          g.clearRect(left - 3, top - 3, right - left + 6, bottom - top + 6);
+      }
+      for (const { o } of fleet) if (o.visible) mask(o, 3.6, -2, 18, 7.4);
+      for (const { group } of boarding)
+        if (group.visible)
+          for (const man of group.children)
+            if (man.visible) mask(man, 4, -1, 12, 4);
       if (t < 10 || (flat && !immersive)) {
         const p = immersive
           ? project(530, 225, 0.35)
@@ -287,12 +323,10 @@ export function createContextLayer({
           label("原定航道往瓊林", p[0], y);
         }
       }
-      if (t >= 5 && (immersive || flat || t < 10)) {
+      if (t >= 5 && t < 10) {
         g.setLineDash([]);
         g.strokeStyle = gold;
-        if (immersive && t >= 10)
-          g.translate(wind?.[0] ?? w * 0.74, (wind?.[1] ?? h * 0.55) - 68);
-        else g.translate(w * 0.14, immersive ? h * 0.231 : h * 0.35);
+        g.translate(w * 0.14, immersive ? h * 0.231 : h * 0.35);
         for (let j = -1; j <= 1; j++) {
           g.beginPath();
           g.moveTo(18 - j * 4, j * 7);
@@ -387,10 +421,17 @@ export function createContextLayer({
         g.beginPath();
         for (let j = 0; j <= 12; j++)
           g.lineTo(...arc(Math.max(0, u - 0.28 + (j * 0.28) / 12)));
-        g.lineWidth = 1.65;
-        g.strokeStyle = gold;
+        const tail = arc(Math.max(0, u - 0.28)),
+          head = arc(u);
+        const trail = g.createLinearGradient(...tail, ...head);
+        trail.addColorStop(0, "rgba(249,175,78,0)");
+        trail.addColorStop(0.45, "rgba(255,189,92,.17)");
+        trail.addColorStop(0.85, "rgba(255,218,128,.68)");
+        trail.addColorStop(1, "#fff4c9");
+        g.lineWidth = 1.8;
+        g.strokeStyle = trail;
         g.shadowColor = "#eb9739";
-        g.shadowBlur = 4;
+        g.shadowBlur = 3;
         g.stroke();
       }
       const [cx, cy] = arc(u),
