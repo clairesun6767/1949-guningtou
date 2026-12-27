@@ -15,20 +15,12 @@ export default function HeroMap({
   base = "/1949-guningtou",
   lang = "zh-tw",
 }: Props) {
-  // Select once so turning a phone sideways does not unload the movie.
-  const [mobile] = useState(
-    () =>
-      window.matchMedia(
-        "(max-width: 820px), (pointer: coarse) and (hover: none)",
-      ).matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent),
-  );
-  if (mobile && lang !== "zh-tw") return <MobileReplay base={base} lang={lang} />;
-  return <DesktopReplay base={base} lang={lang} />;
-}
-
-function DesktopReplay({ base, lang }: Required<Props>) {
-  const [replay, setReplay] = useState(lang === "zh-tw");
-  const [video,setVideo]=useState(()=>new URLSearchParams(window.location.search).get("video")==="1");
+  const labels = lang === "en" ? ["Video", "Load 3D model", "Interactive map"]
+    : lang === "zh-cn" ? ["视频播放", "加载实时模型", "互动地图"]
+    : ["影片播放", "載入即時模型", "互動地圖"];
+  const [mode, setMode] = useState(0);
+  const video = mode === 0;
+  const replay = mode === 1;
   const [frame, setFrame] = useState<Window | null>(null);
   const fallback = useRef(false);
 
@@ -39,7 +31,7 @@ function DesktopReplay({ base, lang }: Required<Props>) {
     const recover = () => {
       if (request.signal.aborted) return;
       fallback.current = true;
-      setVideo(true);
+      setMode(0);
     };
     const surface=frame.document.querySelector("canvas");
     surface?.addEventListener("webglcontextlost",recover);
@@ -57,24 +49,22 @@ function DesktopReplay({ base, lang }: Required<Props>) {
     };
   }, [frame, replay, base, video]);
 
-  if (lang !== "zh-tw")
-    return <HistoricalMapExperience base={base} lang={lang} compact />;
   return (
     <section style={{ position: "relative" }}>
       <div
-        style={{ background: "#19241f", textAlign: "right", padding: "5px 3%" }}
+        style={{ background: "#19241f", display:"flex",flexWrap:"wrap",justifyContent:"center", padding: "5px 3%" }}
       >
         {fallback.current && (
-          <span role="status">未能載入即時模型，已開啟舊版影片。 </span>
+          <span role="status">{lang === "en" ? "3D unavailable. Showing video." : lang === "zh-cn" ? "模型加载失败，已切换至视频。" : "模型載入失敗，已切換至影片。"}</span>
         )}
-        {(["即時導覽","舊版影片","原版互動地圖"] as const).map((title,i)=>(
+        {labels.map((title,i)=>(
           <button key={title} type="button"
-            aria-pressed={i===(video?1:replay?0:2)}
-            style={{color:"#ffe1a4",cursor:"pointer",fontSize:14,padding:"5px 10px",borderBottom:i===(video?1:replay?0:2)?"2px solid #ffe1a4":"2px solid transparent"}}
+            aria-pressed={i===mode}
+            style={{color:"#ffe1a4",cursor:"pointer",fontSize:14,padding:"5px 10px",borderBottom:i===mode?"2px solid #ffe1a4":"2px solid transparent"}}
             onClick={()=>{
-              if(i===(video?1:replay?0:2))return;
+              if(i===mode)return;
               fallback.current=false;
-              setFrame(null);setReplay(i===0);setVideo(i===1);
+              setFrame(null);setMode(i);
             }}>{title}</button>
         ))}
       </div>
@@ -93,10 +83,10 @@ function DesktopReplay({ base, lang }: Required<Props>) {
       ) : (
         <HistoricalMapExperience base={base} lang={lang} compact />
       )}
-      <details className="mr-downloads">
+      {lang === "zh-tw" && <details className="mr-downloads">
         <summary>推演史料</summary>
         <HistoryNotes />
-      </details>
+      </details>}
     </section>
   );
 }
