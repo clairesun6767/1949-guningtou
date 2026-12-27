@@ -1,3 +1,4 @@
+import {createSupport,locator} from "./replaySupport.js";
 import * as T from "three";
 
 // Non-scale display miniatures. The attachment is a reconstruction, not a verified order of battle.
@@ -141,6 +142,7 @@ function transport() {
   return root;
 }
 export function createContextLayer({
+  live, moving, outline,
   doc,
   scene,
   starts,
@@ -176,11 +178,12 @@ export function createContextLayer({
     const gun = miniature(type),
       tz = beach(tx) - 5;
     gun.name = name + " · " + type;
-    gun.scale.setScalar(i < 3 ? 3 : 1.48);
+    gun.scale.set(.54,.54/scene.scale.y,.54/scene.scale.z);
     gun.rotation.y = Math.atan2(tz - z, x - tx);
     scene.add(gun);
     return { name, gun, x, z, tx, tz };
   });
+  const compass=live ? locator(doc,scene,outline,posts) : null;
   const hullMaterials = new Set();
   let lastHull = null,
     bright = false;
@@ -209,6 +212,7 @@ export function createContextLayer({
       gun.position.set(x, ground(x, z) ?? 0, z);
   }
   function draw(t, cam, immersive, flat, boarding) {
+    compass?.(cam,t);
     const w = doc.body.clientWidth,
       h = doc.defaultView.innerHeight,
       d = Math.min(2, doc.defaultView.devicePixelRatio);
@@ -358,6 +362,7 @@ export function createContextLayer({
         bottom + 25,
       );
     }
+    if (live && support) return;
     if (!support && (t < 16 || t >= 36)) return;
     for (const [i, { gun, x, z, tx }] of posts.entries()) {
       if (support ? i > 2 : i < 3 || i > 7) continue;
@@ -494,9 +499,11 @@ export function createContextLayer({
     }
   }
   return {
+    support:live?createSupport(scene,posts,moving,ground):null,
     prepare,
     draw,
     dispose() {
+      doc.getElementById("locator")?.remove();
       host.remove();
     },
   };

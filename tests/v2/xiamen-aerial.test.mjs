@@ -29,7 +29,20 @@ test('Xiamen pixels stay outside public research metadata', () => {
   assert.equal(manifest.photos.length, 8);
   assert.ok(manifest.photos.every(photo => photo.localAssetPath.startsWith('.local/aerial-poc/xiamen/')));
   assert.deepEqual(readdirSync(publicDir).filter(name => /\.(jpe?g|png)$/i.test(name)), []);
-  assert.ok(XIAMEN_1943_AERIAL_PHOTOS.every(photo => existsSync(photo.localAssetPath)));
+  // The eight candidate JPEGs are LOCAL ONLY (assetPolicy: PIXELS NOT IN GIT) and
+  // .gitignore excludes /.local/aerial-poc/, so a fresh clone has metadata but no
+  // pixels. Report the staging command instead of a bare falsy assertion.
+  const unstaged = XIAMEN_1943_AERIAL_PHOTOS
+    .filter(photo => !existsSync(photo.localAssetPath))
+    .map(photo => photo.localAssetPath);
+  assert.ok(
+    unstaged.length === 0,
+    `Xiamen 1943 aerial pixels are local-only and gitignored — ${unstaged.length}/${XIAMEN_1943_AERIAL_PHOTOS.length} not staged:\n`
+      + `${unstaged.map(localPath => `  - ${localPath}`).join('\n')}\n`
+      + 'Stage and verify them (bytes + sha256 checked against the manifest) with:\n'
+      + '  npm run stage:xiamen-poc -- --from <directory-with-those-8-jpgs>\n'
+      + 'See public/research/xiamen-1943/README.md.',
+  );
 });
 
 test('single-image GCP experiment is blocked until verified targets and residual QA exist', () => {

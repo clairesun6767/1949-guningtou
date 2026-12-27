@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><title>古寧頭 ｜ 農野地景試作</title></head>
+<body>
+<canvas></canvas>
+<header>古寧頭　/　農野地景試作 <small>500 m × 500 m　·　地貌示意</small></header>
+<nav><button>高空</button><button aria-pressed="true">戰術</button><button>低空</button></nav>
+<footer>拖曳旋轉　·　滾輪縮放　·　右鍵平移</footer>
+<script>
+import '../components/hero/fieldStudy.js'
+</script>
+<style>
+body{margin:0;background:#262b21;color:ivory;font:14px system-ui}
+canvas{display:block}
+header,nav,footer{position:fixed;background:#171d18dc;border:1px solid #fff3;padding:10px 15px;border-radius:4px;left:16px;top:16px}
+small{display:block;color:#d9cba7;margin-top:4px}
+nav{top:auto;bottom:16px;padding:4px}
+button{font:inherit;cursor:pointer;background:none;color:inherit;border:0;padding:9px 18px}
+button[aria-pressed=true]{background:#e3d1a4;color:#29281f}
+footer{left:auto;right:16px;top:auto;bottom:16px;font-size:12px}
+@media(max-width:560px){footer{display:none}}
+</style>
+</body></html>

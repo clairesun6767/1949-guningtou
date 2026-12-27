@@ -1,6 +1,7 @@
 import { boatHits } from "./homeReplayNaval.js";
 import { bowSpray } from "./homeReplayDetail.js";
 export function createBattleFX({
+  support,
   T,
   scene,
   win,
@@ -17,23 +18,59 @@ export function createBattleFX({
   const canvas = win.document.createElement("canvas");
   canvas.width = canvas.height = 128;
   const ctx = canvas.getContext("2d");
-  for (let j = 0; j < 90; j++) {
-    const a = j * 2.4,
-      r = 41 * Math.sqrt(j / 90),
-      x = 64 + Math.cos(a) * r,
-      y = 64 + Math.sin(a) * r;
-    const grad = ctx.createRadialGradient(x, y, 0, x, y, 20);
-    grad.addColorStop(0, "rgba(255,255,255,.46)");
-    grad.addColorStop(1, "rgba(255,255,255,0)");
-    ctx.fillStyle = grad;
-    ctx.fillRect(x - 20, y - 20, 40, 40);
-  }
+  // A seeded turbulence field keeps the smoke edge porous and stable on seek.
+  const pixels = ctx.createImageData(128, 128);
+  const hash = (x, y) => {
+    let n = Math.imul(x, 374761393) + Math.imul(y, 668265263);
+    n = Math.imul(n ^ (n >>> 13), 1274126177);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
+  const noise = (x, y) => {
+    const u = Math.floor(x),
+      v = Math.floor(y),
+      fx = smooth(x - u),
+      fy = smooth(y - v);
+    return (
+      (1 - fy) * ((1 - fx) * hash(u, v) + fx * hash(u + 1, v)) +
+      fy * ((1 - fx) * hash(u, v + 1) + fx * hash(u + 1, v + 1))
+    );
+  };
+  for (let y = 0; y < 128; y++)
+    for (let x = 0; x < 128; x++) {
+      const i = 4 * (x + y * 128),
+        u = (x - 64) / 64,
+        v = (y - 64) / 64;
+      let f = 0;
+      for (let step = 0; step < 6; step++) {
+        const frequency = 2.8 * 2 ** step;
+        f +=
+          Math.pow(0.58, step) *
+          (noise(u * frequency + 3.5, v * frequency + 1.4) - 0.5);
+      }
+      const d = Math.hypot(u, v);
+      const density =
+        smooth((0.91 - d + f * 0.39) / 0.65) * smooth((1 - d) * 7);
+      const light = 215 + 38 * f - 20 * v;
+      pixels.data[i] = pixels.data[i + 1] = pixels.data[i + 2] = light;
+      pixels.data[i + 3] = 255 * density;
+    }
+  ctx.putImageData(pixels, 0, 0);
   const tex = new T.CanvasTexture(canvas);
   maps.push(tex);
   const pool = [];
   let count = 0;
-  function puff(x, y, z, w, h, color, opacity, hot = false) {
-    if (opacity <= 0.005 || count >= 390) return;
+  function puff(
+    x,
+    y,
+    z,
+    w,
+    h,
+    color,
+    opacity,
+    hot = false,
+    spin = count * 1.73,
+  ) {
+    if (opacity <= 0.005 || count >= 540) return;
     let obj = pool[count++];
     if (!obj) {
       obj = new T.Sprite(
@@ -51,7 +88,7 @@ export function createBattleFX({
     obj.visible = true;
     obj.position.set(x, y, z);
     obj.scale.set(w, h, 1);
-    obj.material.rotation = count * 1.73;
+    obj.material.rotation = spin;
     obj.material.blending = hot ? T.AdditiveBlending : T.NormalBlending;
     obj.material.opacity = opacity;
     obj.material.color.set(color);
@@ -83,10 +120,11 @@ export function createBattleFX({
  void main(){
  vec2 p=vec2(st.x-.5,st.y);
  float burst=smoothstep(0.,.29,age)*(1.-smoothstep(.32,1.3,age));
- p.x+=p.y*(.13+.085*sin(clock*4.+seed+p.y*5.));
+ p.x-=p.y*(.17+.085*sin(clock*4.+seed+p.y*5.));
  vec2 q=p*vec2(6.,5.)+vec2(seed,-clock*2.6);
  float f=turbulence(q+1.45*turbulence(q*.83+clock));
- float body=length(vec2(p.x*1.28,p.y-.16-.16*burst));
+ float lobes=sin(p.x*38.+seed+clock*3.+f*7.)*.038;
+ float body=length(vec2(p.x*1.15,(p.y-.16-.16*burst)*1.28))+lobes;
  float curls=turbulence(q*1.85+vec2(f*2.,-clock*.76));
  float heat=.23+.16*burst-body+(f-.5)*.46+(curls-.5)*.22-.08*age;
  float alpha=(.48+.33*smoothstep(.015,.29,heat))*smoothstep(-.07,.095,heat)*smoothstep(0.,.08,st.y)*(1.-smoothstep(2.,3.3,age));
@@ -104,7 +142,7 @@ export function createBattleFX({
     }
     m.visible = true;
     m.position.set(p.x - age * 1.1, p.y - 1, p.z);
-    const w = scale * (7.5 + 14 * smooth(age / 0.24));
+    const w = scale * (5.5 + 10 * smooth(age / 0.24));
     m.scale.set(w, (w * (1 + age * 0.43) * scene.scale.x) / scene.scale.y, 1);
     m.material.uniforms.clock.value = clock;
     m.material.uniforms.age.value = age;
@@ -137,6 +175,11 @@ export function createBattleFX({
   );
   const flameLight = new T.PointLight(0xff7723, 0, 46);
   scene.add(flameLight);
+  const muzzleLights = tanks.map(()=>{
+    const light = new T.PointLight(0xffb366,0,9);
+    scene.add(light);
+    return light;
+  });
   const rounds = tanks.map(() => {
     const shell = new T.Mesh(
       new T.CylinderGeometry(0.24, 0.12, 1, 6),
@@ -199,22 +242,22 @@ export function createBattleFX({
   }
   function illuminate(s, t) {
     flareLight.intensity = 0;
-    if (s < 63 || s >= 70) return;
-    for (let j = 0; j < 3; j++) {
-      const age = s - 63 - j * 0.72;
-      if (age < 0) continue;
-      const x = 152 + j * 34 - age * 2,
-        z = 36 + j * 4,
-        y = 54 - age * 5;
-      const f =
-        (0.81 + 0.15 * Math.sin(t * 24 + j) + 0.09 * Math.sin(t * 35)) *
-        smooth(age / 0.24) *
-        smooth((70 - s) / 0.38);
-      if (j === 2 || age < 0.72) {
-        flareLight.position.set(x, y, z);
-        flareLight.intensity = 4800 * f;
-      }
-      puff(x, y, z, 36, 39, 0xffac42, 0.32 * f, true);
+    // Playback seconds, independent of the compressed story clock.
+    const early=s<30, north=t>=105.2;
+    if(s<16 || (!early && s<63) || (s>=70 && !north) || t>=109.5)return;
+    const start=early?16:north?105.2:85, end=early?36.56:north?109.5:96;
+    const cadence=early?3.2:1.8;
+    let energy=0, cx=0, cy=0, cz=0;
+    for(let j=0;j<=Math.floor((t-start)/cadence);j++){
+      const age=t-start-j*cadence;
+      if(age<0 || age>=4.8)continue;
+      const x=(early?[235,292,402,244,315,410,259]:north?[150,171,138,155]:[188,220,165,201,225,180,210])[j]-age*1.5;
+      const z=(north?40:beach(x)+9)+age*1.4, y=43-age*4;
+      const f=(.93+.078*Math.sin(t*5.4+j)+.044*Math.sin(t*9.5+j*2))*
+        smooth(age/.32)*smooth((4.8-age)/1.4)*smooth((end-t)/.65);
+      energy+=f; cx+=x*f;cy+=y*f;cz+=z*f;
+      puff(x,y,z,39,43,0xffdb86,.44*f,true);
+      puff(x,y,z,5,6,0xfffce0,f,true);
       for (let k = 0; k < 9; k++) {
         const q = (t * 1.33 + k / 9) % 1;
         puff(
@@ -248,9 +291,15 @@ export function createBattleFX({
         );
       }
     }
+    if(energy>0){
+      flareLight.position.set(cx/energy,cy/energy,cz/energy);
+      // The North Hill shot is much closer to the lit ground than the beach.
+      flareLight.intensity=(north?850:7200)*Math.min(1.55,energy);
+    }
   }
   function fireRound(g, i, s, cinematic, cannon) {
     const shell = rounds[i];
+    muzzleLights[i].intensity = 0;
     shell.visible = false;
     const coast = s >= 10 && s < 30;
     const elapsed = s - (coast ? 10 : 46) - i * 0.65;
@@ -278,11 +327,15 @@ export function createBattleFX({
     }
     const a = g.position
       .clone()
-      .add(new T.Vector3(-Math.sin(heading) * 10, 7, -Math.cos(heading) * 10));
+      .add(
+        new T.Vector3(-Math.sin(heading), g.userData.model==="m5a1" ? .70 : 8/17, -Math.cos(heading))
+          .multiplyScalar((g.userData.model==="m5a1" ? 9.5 : 17 - 2*(1-smooth(age/.36))) * g.scale.x)
+          .divide(scene.scale),
+      );
     const b = target.clone();
     b.y = 3;
-    if (coast && age < 0.68) {
-      const u = age / 0.68;
+    if (coast && age < 0.42) {
+      const u = age / 0.42;
       const path = (q) =>
         a
           .clone()
@@ -290,12 +343,12 @@ export function createBattleFX({
           .add(
             new T.Vector3(
               0,
-              Math.sin(q * Math.PI) * Math.min(14, a.distanceTo(b) * 0.13),
+              Math.sin(q * Math.PI) * Math.min(2.4, a.distanceTo(b) * .018),
               0,
             ),
           );
-      const from = path(Math.max(0, u - 0.11)),
-        to = path(Math.min(1, u + 0.035)),
+      const from = path(Math.max(0, u - .032)),
+        to = path(Math.min(1, u + .006)),
         dir = to.clone().sub(from);
       shell.visible = true;
       shell.scale.setScalar(cinematic ? 1 : 1.3);
@@ -305,10 +358,10 @@ export function createBattleFX({
         dir.normalize(),
       );
       shell.position.lerpVectors(from, to, 0.5);
-      puff(to.x, to.y, to.z, 5, 5, 0xffc55c, 0.93, true);
+      puff(to.x, to.y, to.z, 1.25, 1.25, 0xffc55c, 0.93, true);
     }
-    if (coast && age >= 0.68 && age < 1.35) {
-      const h = age - 0.68;
+    if (coast && age >= 0.42 && age < 1.09) {
+      const h = age - 0.42;
       if (direct) ignite(b, h, 0.46, i);
       else puff(b.x, 1 + h * 7, b.z, 5 + h * 10, 7 + h * 15, 0xb2cccf, 0.8 - h);
       puff(
@@ -325,14 +378,16 @@ export function createBattleFX({
     // A short, tapering flash along the bore, then smoke.
     if (age < 0.19) {
       const power = (1 - age / 0.19) ** 1.6;
+      muzzleLights[i].position.copy(a);
+      muzzleLights[i].intensity=55*power;
       for (let n = 0; n < 6; n++) {
         const u = n / 5,
-          d = u * (5 + age * 24),
-          r = (3.1 - 1.9 * u) * (0.65 + 0.35 * power);
+          d = u * (1.5 + age * 6),
+          r = (1.15 - .86 * u) * (0.65 + 0.35 * power);
         puff(
           a.x - Math.sin(heading) * d,
           a.y + 0.22 * u,
-          a.z - Math.cos(heading) * d,
+          a.z - Math.cos(heading) * d/scene.scale.z,
           r * 1.45,
           r,
           n < 2 ? 0xffedac : 0xff7d20,
@@ -342,11 +397,11 @@ export function createBattleFX({
       }
     }
     puff(
-      a.x - age * 6,
-      a.y + age * 6,
-      a.z,
-      6 + age * 12,
-      6 + age * 10,
+      a.x - age * (1+2*Math.sin(heading)),
+      a.y + age * 2,
+      a.z - age * 2*Math.cos(heading),
+      1.2 + age * 4,
+      1 + age * 3,
       0xb6a187,
       0.68 * (1 - age),
     );
@@ -354,14 +409,14 @@ export function createBattleFX({
       g.position.x,
       g.position.y + 1,
       g.position.z,
-      18,
-      5,
+      3 + age * 5,
+      .7 + age,
       0xb58a61,
       0.5 * (1 - age),
     );
   }
   let lastFire = -1;
-  function frame(s, cinematic, cannon) {
+  function frame(s, cinematic, cannon, elapsed) {
     for (const m of flames) m.visible = false;
     used = 0;
     cursor = 0;
@@ -369,7 +424,7 @@ export function createBattleFX({
     foam.count = 0;
     droplets.reset();
     flameLight.intensity = 0;
-    const t = win.performance.now() * 0.001;
+    const t = elapsed ?? win.performance.now()*.001;
     const waves =
       win.document.querySelector("[data-env=oceanMotion]").checked &&
       win.document.querySelector("#surface").value === "live";
@@ -418,20 +473,21 @@ export function createBattleFX({
         underway =
           s < 53
             ? s > 4.2 + (i % 5) * 0.18 && s < 14.8 + (i % 5) * 0.18
-            : s >= 63 && s < 67.25 + i * 0.25;
-      const roll = waves && underway ? 1 : 0;
+            : s >= 63 && s < 67.16 + i * .1;
+      const roll = waves && cinematic && s<16 ? 1-smooth((s-13)/3) : waves && underway ? 1 : 0;
       const a = 0.34 * x - 0.29 * z * scene.scale.z + t * 1.53;
-      o.position.y -= cinematic ? 1.52 * (1 - smooth((s - 14) / 2)) : 0;
+      o.position.y -= cinematic ? (1+.52/scene.scale.y+k*({junk:.28,skiff:.15,trader:.29}[o.userData.model]??.1)) * (s>=63 ? 1 : 1 - smooth((s - 14) / 2)) : 0;
       o.position.y +=
         (roll *
-          (0.17 * Math.sin(a) +
-            0.11 * Math.sin(x * 0.16 - z * 0.64 * scene.scale.z + t * 1.94))) /
+          (0.36 * Math.sin(a) +
+            0.17 * Math.sin(x * 0.16 - z * 0.64 * scene.scale.z + t * 1.94))) /
         scene.scale.y;
-      o.rotation.x += roll * 0.036 * Math.sin(a);
-      o.rotation.z += roll * 0.061 * Math.cos(a);
+      o.rotation.x += roll * (.07*Math.cos(a)+.038*Math.sin(t*1.94+i));
+      o.rotation.z += roll * (.119*Math.cos(a)+.04*Math.sin(t*2.3+i));
+      o.rotation.y+=roll*.045*Math.sin(t*.92+i*2.39);
       if (underway && waves && s > 1) {
-        droplets.emit(o, k, 6.6, s, i);
-        trail(o, k, 1, 5);
+        if(!cinematic)droplets.emit(o, k, 6.6, s, i);
+        if (!cinematic) trail(o, k, 1, 5);
         for (const side of [-1, 1]) {
           const b = o.rotation.y + side * 0.28;
           puff(
@@ -485,17 +541,26 @@ export function createBattleFX({
         flameLight.position.set(x, 7, z);
         flameLight.intensity = 190 * strength;
         for (let j = 0; j < (s >= 63 ? 3 : 10); j++) {
-          const f = (since * 0.33 + j * 0.1) % 1;
+          const lifetime = 3.7 + 0.31 * Math.sin(i * 3.1);
+          const f = (since / lifetime + j / (s >= 63 ? 3 : 10)) % 1;
+          if (f * lifetime > since + 0.0001) continue;
+          const curl = Math.sin(i * 5.7 + f * 12 + j * 0.63);
+          const billow = 1 + 0.18 * Math.sin(j * 1.82 + f * 7);
+          const drift = f * (16 + 40 * f);
+          const lift = (1 - Math.exp(-2.2 * f)) * 35;
+          const fade = smooth(f * 18) * (1 - smooth((f - 0.39) / 0.61));
           puff(
-            x - 13 * f + Math.sin(j * 9) * 2,
-            4 + f * 36,
-            z + 5 * f,
-            8 + f * 17,
-            10 + f * 18,
-            0x303033,
-            (1 - f) * strength * 0.79,
+            x + drift + curl * f * 3,
+            2 + lift + curl * f * 2,
+            z - 16 * f + f * 4 * Math.cos(f * 14 + i),
+            (7 + f * 23) * billow,
+            (8 + f * 20) * billow,
+            f < 0.32 ? 0x211f1e : j % 3 ? 0x38383b : 0x565454,
+            fade * strength * 0.93,
+            false,
+            i * 2.1 + j * 1.6 + f * 1.9,
           );
-          const q = (since * 1.82 + j * 0.31) % 1;
+
           if (j === 0 && since > 2.5)
             ignite(
               o.position,
@@ -524,12 +589,20 @@ export function createBattleFX({
     }
     droplets.finish();
     foam.instanceMatrix.needsUpdate = true;
+    support?.(t,s,hits,ignite,puff,cannon);
     hits.forEach(([at, x, z = beach(x) + 10], i) => {
       const a = s - at;
       if (a < 0 || a > 3.8) return;
       const water = at < 70,
         y = height(x, z);
       if (!water) {
+        ignite({x,y,z},a,.45,i);
+        for(let j=0;j<14 && a<1.6;j++){
+          const r=(4+j%5)*Math.sqrt(a), phi=j*2.4;
+          const h=(9+j%6)*a-12*a*a;
+          puff(x+r*Math.cos(phi),y+.55+Math.max(0,h),z+r*Math.sin(phi),
+            .8+a*3,.9+a*2,0x735432,.74*(1-a/1.6));
+        }
         const flash = 1 - smooth(a / 0.77);
         if (a < 0.77) {
           puff(x, y + 3, z, 13 * flash, 12 * flash, 0xffb445, flash, true);
@@ -593,9 +666,9 @@ export function createBattleFX({
             ? g.rotation.y
             : 0.4 + smooth((at - 39) / 2) * (Math.atan2(-a.v.x, -a.v.z) - 0.4);
         puff(
-          a.x + Math.sin(heading) * 5 - age * 2,
+          a.x + Math.sin(heading) * 1.22 - age * 2,
           g.position.y + 2 + age * 7,
-          a.z + Math.cos(heading) * 5 + 0.48 * Math.sin(j * 23) * age,
+          a.z + Math.cos(heading) * 1.22 + 0.48 * Math.sin(j * 23) * age,
           2 + age * 5,
           2.3 + age * 5,
           0x191918,

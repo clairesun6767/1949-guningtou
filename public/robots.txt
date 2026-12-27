@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /dev/
+
+Sitemap: https://clairesun6767.github.io/1949-guningtou/sitemap-index.xml

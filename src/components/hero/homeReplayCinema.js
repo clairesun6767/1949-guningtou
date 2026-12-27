@@ -1,3 +1,8 @@
+import { routeArrow } from "./replayArrow.js";
+import { infantryDetail } from "./replayLod.js";
+import { departureBank } from "./replayHabitat.js";
+import { updateTankTier } from "./replayLod.js";
+import { formationLayer, formationFootprints, nearbyLabels, advanceDirection } from "./replayFormations.js";
 import { unitBadge } from "./homeReplayFlight.js";
 import * as T from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
@@ -391,10 +396,57 @@ float wave(vec2 p,float t){
  return .39*sin(dot(p,vec2(.34,-.29))+t*1.53)+.21*sin(dot(p,vec2(.16,-.64))+t*1.94)+.085*sin(dot(p,vec2(.96,-.3))+t*2.8);
 }
 `;
+// Continuous water film on both meshes. Match the same position, wave,
+// exposure and noise phase on either side of the depth-buffer intersection.
+export const swashCode = `
+float foamSeed(vec2 p){
+ vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
+ q+=dot(q,q.yzx+17.19);
+ return fract((q.x+q.y)*q.z);
+}
+float foamNoise(vec2 p){
+ vec2 i=floor(p),f=fract(p);
+ f=f*f*(3.-2.*f);
+ return mix(mix(foamSeed(i),foamSeed(i+vec2(1.,0.)),f.x),
+   mix(foamSeed(i+vec2(0.,1.)),foamSeed(i+1.),f.x),f.y);
+}
+vec3 surfFilm(vec3 base,vec2 p,float shoal,float reach,float time,float motionFactor,float sy){
+ float d=shoal-reach;
+ if(abs(d)>8.)return base;
+ float w=wave(p,time)*motionFactor;
+ float a=d+w*.86/(sy*.206);
+ vec2 drift=p+vec2(.20,-.47)*time;
+ float folds=foamNoise(drift*2.7);
+ float bubbles=.41*foamNoise(drift*8.+folds)+.34*foamNoise(p*19.+folds+time)+.25*foamNoise(p*43.-time);
+ float fringe=a+.83*(folds-.5)+.54*(bubbles-.5);
+ float lip=1.-smoothstep(.05,.57,abs(fringe));
+ float lace=smoothstep(.31,.77,bubbles+.19*(folds-.5));
+ float mist=1.-smoothstep(.36,2.2,abs(fringe-.29));
+ vec3 film=mix(vec3(.076,.114,.145),vec3(.51,.62,.69),clamp(lip*(.26+.5*bubbles)+lace*(.45+.38*mist),0.,1.));
+ return mix(base,film,1.-smoothstep(.91,3.18,abs(a)));
+}
+`;
 const sharedVertex =
   "varying vec3 point;void main(){point=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);}";
+// Hull centres are in scene coordinates. The last two components encode
+// heading and scale. Undo the map's Z compression before measuring the keel.
+export function hullContactCode(count, scaleZ) {
+  return `
+ uniform vec4 hulls[${count}];
+ float keelRadius(vec2 delta,vec2 heading){
+   vec2 local=delta*vec2(1.,${(1/scaleZ).toFixed(8)})/max(.0001,dot(heading,heading));
+   float along=dot(local,heading)/6.65;
+   float across=dot(local,vec2(heading.y,-heading.x))/2.12;
+   return length(vec2(along,across*(1.+.27*along*along)));
+ }
+ `;
+}
+
 export function createCinema({
+  live, showQueue, waiting,
+  dadengEdge,
   tideBands,
+  preflight,
   boarding,
   lieyu,
   moving,
@@ -421,9 +473,14 @@ export function createCinema({
   const $ = (s) => win.document.querySelector(s),
     V = (...v) => new T.Vector3(...v);
   const camera = new T.PerspectiveCamera(49, 1, 0.35, 7200);
+  const formations = formationLayer(scene,moving);
+  const updatePeople=infantryDetail([...moving,...boarding,{group:waiting}],scene.scale);
+  let bank;
   const orbit = new OrbitControls(camera, renderer.domElement);
   orbit.enabled = false;
-  orbit.minDistance = 14;
+  orbit.zoomToCursor = true;
+  orbit.zoomSpeed = 1.85;
+  orbit.minDistance = 2.8;
   orbit.maxDistance = 800;
   orbit.maxPolarAngle = 1.52;
   orbit.screenSpacePanning = false;
@@ -449,6 +506,10 @@ export function createCinema({
   );
   uniforms.moonDir = { value: V(0, -1, 0) };
   uniforms.lunar = { value: 0 };
+  uniforms.underway={value:0};
+  uniforms.squall = {value:0};
+  uniforms.footfalls = {value:Array.from({length:24},()=>new T.Vector4())};
+  uniforms.stepCount = {value:0};
   uniforms.drop = { value: 0 };
   uniforms.lightDir = { value: V(1, 0.1, 0) };
   function surface(geometry, vertexShader, frag) {
@@ -507,14 +568,21 @@ export function createCinema({
     pos.setXYZ(i, spread(pos.getX(i)), 0, spread(pos.getZ(i)));
   }
 
+  uniforms.flotation={value:new Float32Array(fleet.length)};
   uniforms.hulls = {
-    value: Array.from({ length: fleet.length }, () => new T.Vector3()),
+    value: Array.from({ length: fleet.length }, () => new T.Vector4(0,0,0,0)),
   };
+  for (const band of tideBands) band.material.uniforms.hulls = uniforms.hulls;
   uniforms.coastTint = { value: 1 };
+  // Share the exposed sand distance with the tidal ribbon. Its unit is a
+  // terrain grid cell, whereas the ocean shader operates in scene units.
+  uniforms.tidalReach = tideBands[0].material.uniforms.reach;
   const tidalEdge = new Float32Array(512 * 4);
   for (let i = 0; i < 512; i++) {
     const z = beachZ(i) * scene.scale.z;
     tidalEdge[4 * i] = z;
+    const slope = (beachZ(Math.min(511,i+2))-beachZ(Math.max(0,i-2)))*.25;
+    tidalEdge[4*i+1] = scene.scale.z * Math.hypot(1,Math.min(1.25,Math.abs(slope)));
   }
   const beachTexture = new T.DataTexture(
     tidalEdge,
@@ -525,52 +593,157 @@ export function createCinema({
   );
   beachTexture.needsUpdate = true;
   uniforms.tidalEdge = { value: beachTexture };
+  const strand=tideBands.find(b=>b.userData.dadeng);
+  const map=strand.material.uniforms.coastMap.value;
+  uniforms.dockField={value:map};
+  uniforms.dockBounds={value:new T.Vector4(strand.position.x,strand.position.z,map.image.width,map.image.height)};
   const ocean = surface(
     grid,
-    "uniform float clock,motion,drop;" +
+    `uniform float clock,motion,drop,squall;uniform vec4 hulls[${fleet.length}];uniform float flotation[${fleet.length}];` +
       waveCode +
       sharedVertex.replace(
         "gl_Position=",
-        "point.y=-.52-drop+wave(point.xz,clock*motion)*motion*.69;gl_Position=",
+        "float waveLOD=1.-smoothstep(34.,128.,distance(point.xz,cameraPosition.xz));point.y=-.52-drop+wave(point.xz,clock*motion)*motion*(.69+.31*squall)*waveLOD;" +
+        `if(squall>.0 && waveLOD>.0){
+          for(int i=0;i<${fleet.length};i++){
+            vec2 diff=(point.xz-hulls[i].xy)*vec2(1.,${1/scene.scale.z});
+            vec2 axis=hulls[i].zw;
+            float k2=dot(axis,axis);
+            if(k2<.001 || dot(diff,diff)>100.*k2)continue;
+            vec2 local=vec2(dot(diff,axis)/7.,dot(diff,vec2(axis.y,-axis.x))/2.6)/k2;
+            float blend=(1.-smoothstep(.52,1.43,length(local)))*squall;
+            point.y=mix(point.y,flotation[i]+.04*sqrt(k2),blend*.86);
+          }
+        }gl_Position=`,
       ),
-    waveCode +
+    waveCode + swashCode +
       `
- uniform sampler2D tidalEdge; uniform vec3 hulls[${fleet.length}]; uniform float coastTint;
+ ${hullContactCode(fleet.length,scene.scale.z)}
+ uniform vec4 footfalls[24];
+ uniform int stepCount;
+ uniform float squall,underway;
+ uniform sampler2D dockField;
+ uniform vec4 dockBounds;
+ uniform sampler2D tidalEdge; uniform float coastTint,tidalReach;
  void main(){
  vec3 v=normalize(cameraPosition-point);
  float dist=distance(point,cameraPosition),t=clock*motion;
  vec2 p=point.xz;
- float z=wave(p,t);
- vec2 slope=vec2(wave(p+vec2(.19,0),t)-z,wave(p+vec2(0,.19),t)-z)/.19;
- vec2 q=p+vec2(1.1,-.85)*t;
- float shift=fb(q*.23);
- slope=slope*.53+vec2(shift-.48,fb(q*.37+14.)-.48)*.68;
- q+=shift*2.;
- float ripple=fb(q*vec2(.52,1.24))+.32*noise2(q*3.);
- slope+=vec2(ripple-.64,noise2(q*1.8)-.5)*.29;
- slope+=vec2(sin(dot(q,vec2(.42,2.47))+shift*5.),sin(dot(q,vec2(1.08,3.4))+ripple*3.))*.061;
- slope*=mix(.82,.18,smoothstep(.18,3.,length(fwidth(p))));
+ // World-anchored wind streaks. Filter each wavelength independently as
+ // its projected footprint approaches a pixel, including the distant horizon.
+ float footprint=length(fwidth(p));
+ vec2 wind=mat2(.936,.352,-.352,.936)*p;
+ vec2 drift=wind+vec2(.21,-.62)*t;
+ float longWave=fb(drift*vec2(.014,.031));
+ vec2 q=drift+vec2(8.5,-5.3)*(longWave-.5);
+ float shift=fb(mat2(.78,.626,-.626,.78)*q*vec2(.053,.093));
+ q+=vec2(-1.62,4.4)*(shift-.5);
+ float fine=1.-smoothstep(.16,1.32,footprint);
+ float mid=1.-smoothstep(.66,4.8,footprint);
+ // Independent oblique octaves, with no periodic pair of intersecting sine waves.
+ float chop=fb(q*vec2(.19,.61))-.49;
+ float roll=fb(mat2(.91,-.414,.414,.91)*q*vec2(.073,.243)+17.33)-.49;
+ float spark=noise2(mat2(.83,.558,-.558,.83)*q*vec2(.66,2.24))-.5;
+ float ripple=.65+mid*(chop+.35*roll)+fine*.27*spark;
+ vec2 slope=vec2(.21*(longWave-.5)+.18*roll,.28*(shift-.5)-.38*roll);
+ slope+=mid*vec2(.18*chop-.13*roll,.54*chop+.23*roll);
+ slope+=fine*vec2(.115*spark,.21*spark);
+ float crest=.39*sin(dot(p,vec2(.34,-.29))+t*1.53)+.21*sin(dot(p,vec2(.16,-.64))+t*1.94);
+ // At distance the mesh is flat. Wind shear breaks the repeated analytic peaks.
+ float offshoreBlend=smoothstep(18.,86.,dist);
+ float windBreak=.31*sin(dot(q,vec2(.082,.55))+t*.74+shift*5.6)+.72*chop+.39*roll;
+ crest=mix(crest,windBreak,offshoreBlend);
+ slope+=squall*vec2(.27*roll+.22*chop,.35*chop+.31*crest);
+ float stepLight=0.;
+ if(stepCount>0 && dist<65.){
+   for(int j=0;j<24;j++){
+     if(j>=stepCount)break;
+     vec4 foot=footfalls[j];
+     vec2 delta=p-foot.xy;
+     if(dot(delta,delta)>1.)continue;
+     vec2 drift=delta+vec2(.34,-.72)*foot.z;
+     float churn=noise2(p*16.+foot.w+foot.z*3.);
+     float foam=exp(-dot(drift*vec2(1.65,1.),drift*vec2(1.65,1.))/(.012+foot.z*.28));
+     float envelope=foam*smoothstep(.21,.83,churn+.22*spark)*(1.-smoothstep(.06,.31,foot.z));
+     slope+=vec2(churn-.5,spark-.5)*envelope*.65;
+     stepLight+=envelope*.92;
+   }
+ }
  vec3 n=normalize(vec3(-slope.x*motion,1.,-slope.y*motion));
  vec3 r=reflect(-v,n);
  float fresnel=pow(1.-max(0.,dot(v,n)),3.);
- vec3 sea=mix(vec3(.016,.061,.104),vec3(.037,.235,.27),day);
- vec3 c=mix(sea*(.73+.44*ripple),mix(horizon(),sky(r),.23),.12+.46*fresnel);
+ vec3 sea=mix(vec3(.016,.061,.104),vec3(.139,.195,.227),day);
+ vec3 c=mix(sea*(.69+.37*ripple+.18*longWave+.09*shift),mix(horizon(),sky(r),.23),.12+.46*fresnel);
  float hot=max(0.,dot(r,lightDir));
  c+=sunlight()*glint*pow(hot,35.)*.145*smoothstep(0.,.08,lightDir.y);
 
+ float swell=(chop*2.8+roll*1.6)*mid;
+ c+=vec3(.074,.072,.068)*smoothstep(.64,1.,swell)*smoothstep(.56,.85,ripple)*day;
+ float nearestKeel=4.,wake=0.;
  // Distort reflections of the nearest hulls along the reflected view ray.
  for(int i=0;i<${fleet.length};i++){
  vec2 rel=hulls[i].xy-p;
- float k=hulls[i].z;
+ vec2 heading=hulls[i].zw;
+ float k=length(heading);
+ if(k<.01) continue;
  float forward=dot(rel,normalize(-v.xz));
  float side=abs(dot(rel,normalize(vec2(v.z,-v.x)))+slope.x*forward*.31);
  float vertical=forward*max(.025,v.y+.29*slope.y);
  float mask=(1.-smoothstep(3.*k,6.*k+.01,side))*(1.-smoothstep(6.*k,13.*k+.01,vertical))*step(.1,forward)*step(.01,k);
  c=mix(c,vec3(.065,.043,.049)+.025*ripple,mask*.73);
+ if(underway>0. && dot(rel,rel)<625.*k*k){
+   vec2 local=rel*vec2(1.,${(1/scene.scale.z).toFixed(8)})/(k*k);
+   float aft=dot(local,heading)-3.4;
+   float lateral=abs(dot(local,vec2(heading.y,-heading.x))+.73*chop+.4*roll);
+   float plume=smoothstep(.09,.79,ripple+.26*spark)*exp(-lateral*lateral/(1.6+.91*max(0.,aft)));
+   float ridge=1.-smoothstep(.045,.88+.087*max(0.,aft),abs(lateral-1.45-.235*aft-.43*roll)+.39*spark);
+   ridge=max(ridge,plume*1.24);
+   float bow=1.-smoothstep(.06,.76,abs(lateral-1.7-.19*min(0.,aft+7.)));
+   float wash=bow*smoothstep(-10.8,-8.6,aft)*(1.-smoothstep(-1.,2.,aft));
+   wake=max(wake,max(.87*wash,ridge*smoothstep(-1.,1.2,aft)*(1.-smoothstep(5.,21.,aft))));
  }
- float coastZ=texture2D(tidalEdge,vec2(clamp(p.x/512.,0.,.999),.5)).r;
- float shallows=(1.-smoothstep(0.,68.,abs(coastZ-p.y)))*smoothstep(165.,200.,p.x)*(1.-smoothstep(460.,505.,p.x));
- c=mix(c,vec3(.12,.48,.41)*(.57+ripple*.57),coastTint*shallows*(.18+.4*day));
+ if(dot(rel,rel)<144.*k*k) nearestKeel=min(nearestKeel,keelRadius(rel,heading));
+ }
+ // Interpolate the height and local shore slope without float-linear extensions.
+ float shoreX=clamp(p.x,0.,510.999);
+ vec2 indexUV=vec2((floor(shoreX)+.5)/512.,.5);
+ vec2 shore=mix(texture2D(tidalEdge,indexUV).rg,
+                texture2D(tidalEdge,indexUV+vec2(1./512.,0.)).rg,fract(shoreX));
+ float offshore=shore.x-p.y-shore.y*tidalReach;
+ float coastWindow=smoothstep(125.,173.,p.x)*(1.-smoothstep(460.,505.,p.x));
+ float shallows=(1.-smoothstep(2.,49.,abs(offshore)))*coastWindow;
+ float silt=(1.-smoothstep(1.,18.,abs(offshore)+4.*(shift-.5)));
+ vec3 shelf=mix(vec3(.165,.255,.282),vec3(.304,.312,.277),silt*.69);
+ c=mix(c,shelf*(.64+ripple*.49),coastTint*shallows*(.1+.48*day));
+ // Broken wave trains advance landward and disappear below the pixel footprint.
+ float phase=offshore*1.27+t*1.33+shift*2.9+.58*sin(.19*p.x)+ripple;
+ float resolving=1.-smoothstep(1.2,3.12,fwidth(phase));
+ float breaking=smoothstep(.57,.98,sin(phase))*smoothstep(.34,.79,ripple);
+ float wash=smoothstep(-1.5,1.6,offshore)*(1.-smoothstep(4.,21.,offshore));
+ vec3 spindrift=mix(vec3(.14,.17,.21),vec3(.72,.754,.742),day);
+ c=mix(c,spindrift,coastWindow*wash*(.08+.64*breaking*resolving));
+ // Water darkens at the hull. Small patches of foam hug the moving waterline.
+ c*=.63+.37*smoothstep(.61,1.54,nearestKeel);
+ float froth=1.-smoothstep(.035,.24,abs(nearestKeel-1.07+.24*(shift-.5)));
+ c=mix(c,spindrift,froth*motion*smoothstep(.42,.92,ripple)*.58);
+ // Foam forms on exposed crests, breaks into flecks and fades downwind.
+ float breakers=smoothstep(.32,.59,crest+.16*roll+.12*chop)*smoothstep(.38,.82,ripple+.3*spark);
+ float lacing=noise2(q*vec2(3.5,9.)+vec2(t,-t));
+ float cap=breakers*(.56+.36*mid)*smoothstep(.21,.65,shift+.23*chop);
+ float surge=1.-smoothstep(.05,.62,abs(nearestKeel-1.08+.52*chop));
+ vec3 whitewater=mix(vec3(.34,.41,.48),vec3(.77,.81,.8),day);
+ c=mix(c,whitewater,clamp(motion*squall*((1.-smoothstep(105.,380.,dist))*((cap+.44*smoothstep(.14,.46,crest+spark*.27+.12*chop))*(.38+.78*lacing))+surge*smoothstep(.26,.94,ripple)*.78),0.,.88));
+ c=mix(c,whitewater,clamp(underway*wake*(.48+.52*smoothstep(.19,.79,lacing+.36*chop)),0.,.96));
+ // Both sides of the advancing waterline sample the same shore distance.
+ vec2 beachUV=(p/vec2(1.,${scene.scale.z})-dockBounds.xy)/dockBounds.zw+.5;
+ if(min(beachUV.x,beachUV.y)>0. && max(beachUV.x,beachUV.y)<1.){
+   float shoal=texture2D(dockField,vec2(beachUV.x,1.-beachUV.y)).r*51.;
+   c=surfFilm(c,p,shoal,(.47-point.y/${scene.scale.y})/.206,t,0.,${scene.scale.y});
+ }
+ float frothGrain=.5*noise2(p*12.+t)+.3*noise2(p*27.-t)+.2*noise2(p*52.);
+ float bowWash=1.-smoothstep(.025,.38,abs(nearestKeel-1.09+.49*(frothGrain-.5)));
+ c=mix(c,vec3(.55,.65,.71),underway*clamp(.54*bowWash+.75*wake,0.,1.)*smoothstep(.26,.77,frothGrain));
+ c+=vec3(.108,.155,.19)*min(1.,stepLight)*motion;
  c=mix(c,horizon(),smoothstep(270.,1650.,dist)*(.68+haze*.3));
  gl_FragColor=vec4(c,1.);
  }`,
@@ -578,7 +751,22 @@ export function createCinema({
   const mist = new T.FogExp2();
   const baseH = hemi.intensity;
   let oldSun;
+  const viewpoints = {
+    lieyu: [-287, 570, 85, 3.4, "烈嶼"],
+    pondEast: [868, 284, 92, 3.3, "東半島"],
+    island: [581, 372, 326, 4.3, "全島"],
+  };
+  let front = false, troops = false, inspection = null;
+  function setFront(on) {
+    front = on;
+    $("#front").setAttribute("aria-pressed",String(on));
+    $("#front").textContent = on ? "返回導覽" : "三路全景";
+    routes.style.display = on ? "block" : "none";
+  }
   function switchMode(on) {
+    troops = false;
+    inspection = null;
+    setFront(false);
     active = on;
     free = false;
     orbit.enabled = on;
@@ -588,7 +776,7 @@ export function createCinema({
     $("#cinema").setAttribute("aria-pressed", String(on));
   }
   const world = (p) => p.clone().multiply(scene.scale);
-  function guide(s) {
+  function guide(s, land, seconds) {
     const target = V(),
       offset = V();
     let title;
@@ -621,6 +809,15 @@ export function createCinema({
         .set(-Math.sin(a) * 42, 8 + 8 * smooth((s - 10) / 6), -Math.cos(a) * 42)
         .multiplyScalar(scale);
 
+      // Establish the shore columns before following the sailboats.
+      if (s < 6) {
+        const shore = 1 - smooth((s - 1) / 5);
+        target.x += 4 * shore;
+        target.z -= 13 * shore;
+        target.y -= 4 * shore;
+        offset.y += 15 * shore * scale;
+        offset.z -= 6 * shore * scale;
+      }
       if (s > 65 && s < 70) {
         const u = smooth((s - 65) / 2);
         target.lerp(world(V(225, 3, beachZ(225) + 7)), u);
@@ -642,7 +839,7 @@ export function createCinema({
     } else if (s < 42.65) {
       const hull = world(ship.position),
         boats = world(fleet[7].o.position);
-      const u = smooth((s - 39.1) / 2.18);
+      const u = live ? smooth((s - 38.1) / 4.55) : smooth((s - 39.1) / 2.18);
       target.lerpVectors(hull, boats, 0.045 + 0.94 * u);
       target.y += 5;
       offset
@@ -655,9 +852,9 @@ export function createCinema({
       title = u < 0.5 ? "中榮艦 · 外海砲擊" : "灘頭船隊";
     } else if (s < 47 || (s >= 71 && s < 76)) {
       target.copy(world(air[0].position));
-      target.y -= 12;
+      target.y -= 6;
       target.x -= 9;
-      offset.set(42, 23, -61);
+      offset.set(26, 16, -40);
       if (s < 47) {
         const u = smooth((s - 42.65) / 1.6);
         target.lerp(world(V(321, 11, 148)), u * 0.85);
@@ -670,8 +867,8 @@ export function createCinema({
       title = s >= 71 ? "空中支援 · 落彈示意" : "空中支援";
     } else if (s < 63) {
       target.copy(world(tanks[0].position));
-      target.y += 7;
-      offset.set(42, 26, 54);
+      target.y += 1.7;
+      offset.set(9.2, 5.1, 12.5);
       title = "戰車排";
     } else {
       const [x, z] =
@@ -685,7 +882,95 @@ export function createCinema({
       if (s > 83) offset.multiplyScalar(1 - 0.31 * smooth((s - 83) / 2.8));
       title = s < 70 ? "夜間增援" : "北山";
     }
-    $("#lens").textContent = free ? "自由視角" : title;
+    // Move the lens to the formation instead of scaling up bodies and weapons.
+    if (!front && !troops && !inspection && land) {
+      const landing=s<10 || (s>=63 && s<70);
+      const ground=(s>=16 && s<37)||(s>=53 && s<63)||(s>=70 && s<71)||(s>=76 && s<83);
+      if(landing){
+        const k=s<10?7:1;
+        const g=boarding[k].group;
+        const man=g.children[0];
+        if(g.visible && man.visible){
+          target.copy(world(man.position.clone().multiplyScalar(g.scale.x).add(g.position)));
+          target.y+=.6;
+          const rise = s<10 ? smooth((s-3)/5) : .25;
+          offset.set(-9,6.4+4*rise,12+6*rise);
+          title=s<4.2?"共 251團 · 登船":s<10?"共 251團 · 渡海":"共 246、259團 · 增援";
+        }
+      } else if(ground){
+        const unit=s<37?moving[s<25?0:1]:moving.find(u=>u.tag.el.textContent.includes("118師"));
+        if(unit?.group.visible){
+          const g=unit.group;
+          target.copy(world(g.position));
+          target.y=(land.surface(g.position.x,g.position.z)||0)*scene.scale.y+.8;
+          offset.set(s<37?9:-10,11.5,16).multiplyScalar(Math.min(1.22,Math.max(.78,win.innerHeight/900)));
+          title=unit.tag.el.textContent;
+        }
+      }
+    }
+    if (inspection && land) {
+      const [x,z,k,up,name] = inspection;
+      target.copy(world(V(x, (land.surface(x,z) || 0) + .23, z)));
+      offset.set(0, up, 2.6).multiplyScalar(k);
+      title = name;
+    } else if (troops) {
+      const afloat = s < 16 || (s >= 63 && s < 70);
+      const unit = afloat ? boarding[s < 16 ? 7 : 1] :
+        moving.find(u => u.group.visible && u.enemy === (s < 47)) ??
+        moving.find(u => u.group.visible);
+      const group = unit?.group;
+      const man = group?.children.find(m => m.visible);
+      if (man) {
+        target.copy(man.position).multiplyScalar(group.scale.x).add(group.position).multiply(scene.scale);
+        target.y += .5;
+        offset.set(-5, 9, 13).multiplyScalar(Math.min(1.35, Math.max(.84, win.innerHeight / 640)));
+        title = afloat ? (s<16?"共 251團 · 登船部隊":"共 246、259團 · 增援") : unit.tag.el.textContent+" · 低空跟隨";
+      }
+    } else if (front) {
+      target.copy(world(V(292, 3, 205)));
+      offset.set(-59, 148, 183).multiplyScalar(Math.max(1,1.63*win.innerHeight/win.innerWidth));
+      title = "三路全景";
+      if (live && s < 16) {
+        target.copy(world(fleet[7].o.position));
+        offset.set(-28, 53, 61);
+        title = "船隊全景";
+      }
+    }
+    if (live && !front && !troops && !inspection) {
+      // Cut on the original action cues, independent of playback speed and seeking.
+      const fit = Math.max(1,1.36/camera.aspect);
+      if (seconds >= 10 && seconds < 13.5) {
+        const secondary = seconds>=12.32;
+        target.copy(world(tanks[secondary?1:0].position));
+        target.y += .82;
+        title = secondary ? "嚨口 · 64 號戰車" : "嚨口 · 66 號戰車";
+        offset.set(4.2,1.52,2.6).multiplyScalar(Math.sqrt(fit));
+      } else if (seconds >= 27 && seconds < 47) {
+        offset.multiplyScalar(1+smooth((seconds-27)/2)*(1-smooth(seconds-46)));
+      } else if (seconds >= 85 && seconds < 96) {
+        const step = smooth((s-67.1)/2.65);
+        target.copy(world(fleet[1].o.position));
+        target.y+=1.8;
+        target.lerp(world(V(220,2,35)),step);
+        target.lerp(world(V(212,3,46)),.52*step);
+        offset.set(-6,17,29).multiplyScalar(fit);
+        title="共 246、259團 · 夜間增援";
+      } else if (seconds >= 96 && seconds < 105) {
+        target.copy(world(V(162,9,47)));
+        if (camera.aspect < 1) target.lerp(world(V(185,9,62)),1-camera.aspect);
+        offset.set(49,36,-63).multiplyScalar(fit**.63);
+        title="北山 · P-47 空中支援示意";
+      } else if (seconds >= 105 && seconds < 112) {
+        target.copy(world(V(north[0],height(...north)+1,north[1])));
+        target.z-=4*smooth((seconds-108)/4);
+        offset.set(-9,14,24).multiplyScalar(Math.sqrt(fit));
+        title="北山 · 村落交戰";
+      } else if (seconds >= 112) {
+        target.copy(world(V(cliff[0],height(cliff[0],cliff[1]-6)+7.3,cliff[1]-6)));
+        offset.set(13.5,17.7,-39.5).multiplyScalar(fit);
+        title="北山斷崖";
+      }
+    }
     if (!free) {
       camera.position.copy(target).add(offset);
       orbit.target.copy(target);
@@ -694,26 +979,214 @@ export function createCinema({
     camera.aspect = win.innerWidth / win.innerHeight;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
+    return free ? "自由視角" : title;
   }
   // Use the live perspective camera, including manual orbit, pan and zoom.
   const overlay = win.document.createElement("div");
   overlay.id = "fieldLabels";
   overlay.setAttribute("aria-hidden", "true");
   win.document.body.append(overlay);
+  const ns = "http://www.w3.org/2000/svg";
+  const routes = win.document.createElementNS(ns,"svg");
+  routes.style.cssText="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none";
+  overlay.prepend(routes);
+  // Soften only the area directly over a projected soldier, keeping the
+  // route continuous and leaving the unit badges above the arrows.
+  function svgNode(parent,tag,attrs={}){
+    const node=win.document.createElementNS(ns,tag);
+    for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+    parent.append(node);
+    return node;
+  }
+  const defs=svgNode(routes,"defs");
+  const focus=svgNode(defs,"radialGradient",{id:"troop-focus"});
+  svgNode(focus,"stop",{offset:".48","stop-color":"#444"});
+  svgNode(focus,"stop",{offset:"1","stop-color":"white","stop-opacity":"0"});
+  const mask=svgNode(defs,"mask",{id:"troop-mask",maskUnits:"userSpaceOnUse",x:0,y:0,width:"100%",height:"100%"});
+  svgNode(mask,"rect",{width:"100%",height:"100%",fill:"white"});
+  const ribbonLayer=svgNode(routes,"g");
+  const spots=[];
+  function shieldTroops(W,H){
+    if(front){ribbonLayer.removeAttribute("mask");return}
+    ribbonLayer.setAttribute("mask","url(#troop-mask)");
+    const p=V(),feet=V();
+    let count=0;
+    for(const {group} of moving){
+      if(!group.visible)continue;
+      for(const man of group.children){
+        if(!man.visible)continue;
+        p.copy(man.position).multiplyScalar(group.scale.x).add(group.position).multiply(scene.scale);
+        feet.copy(p).project(camera);
+        p.y+=.85;
+        p.project(camera);
+        if(Math.abs(p.x)>1.1||Math.abs(p.y)>1.1||Math.abs(p.z)>1)continue;
+        const h=Math.abs(feet.y-p.y)*H/2;
+        if(h<5)continue;
+        const spot=spots[count]??=svgNode(mask,"ellipse",{fill:"url(#troop-focus)"});
+        spot.setAttribute("cx",(1+p.x)*W/2);
+        spot.setAttribute("cy",(2-p.y-feet.y)*H/4);
+        spot.setAttribute("rx",h*.53);
+        spot.setAttribute("ry",h*.88);
+        spot.style.display="";
+        count++;
+      }
+    }
+    for(;count<spots.length;count++)spots[count].style.display="none";
+  }
+  const trails = moving.map(unit=>{
+    const group=win.document.createElementNS(ns,"g");
+    const colour=unit.enemy?"#e43520":"#1269d7";
+    function layer(stroke,fill="none"){
+      const node=win.document.createElementNS(ns,"path");
+      node.setAttribute("fill",fill);
+      node.setAttribute("stroke",stroke);
+      node.setAttribute("stroke-linejoin","round");
+      group.append(node);
+      return node;
+    }
+    const edge=layer("#ffe6b5"),rim=layer("#ffe6b5","#ffe6b5");
+    const path=layer(colour),head=layer("none",colour);
+    ribbonLayer.append(group);
+    return {unit,group,edge,rim,path,head};
+  });
+  function traceFront(s,W,H,landSurface){
+    shieldTroops(W,H);
+    for(const {unit,group,edge,rim,path,head} of trails){
+      const points=[];
+      if(unit.group.visible && (!unit.enemy||s<83)) for(const segment of unit.paths){
+        if(!front && s>=segment.end)continue;
+        if(s<=segment.start) break;
+        const length=segment.c.getLength();
+        if(length<.1)continue;
+        const stop=smooth((s-segment.start)/(segment.end-segment.start));
+        const from=front?0:Math.max(0,stop-17/length);
+        for(let i=0;i<=32;i++){
+          const p=segment.c.getPointAt(from+(stop-from)*i/32);
+          p.y=(landSurface?.(p.x,p.z) ?? height(p.x,p.z))+.55;
+          const q=world(p).applyMatrix4(camera.matrixWorldInverse);
+          const depth=-q.z;
+          if(depth<camera.near || depth>camera.far){points.length=0;continue}
+          q.applyMatrix4(camera.projectionMatrix);
+          const x=(1+q.x)*W/2,y=(1-q.y)*H/2;
+          const last=points.at(-1);
+          const step=last?Math.hypot(x-last.x,y-last.y):0;
+          if(last && step<.25)continue;
+          points.push({x,y,depth,distance:last?last.distance+step:0});
+        }
+      }
+      const arrow=routeArrow(points,camera,W,H,live && front);
+      group.style.display=arrow?"":"none";
+      if(!arrow)continue;
+      const {shaft,size}=arrow;
+      const thin=live && front;
+      const border=thin?.65:Math.max(1,Math.min(4,size*.065));
+      const width=thin?Math.max(1.4,Math.min(2.6,W/580)):size;
+      for(const stroke of [edge,path]){
+        if(thin)stroke.setAttribute("stroke-dasharray","7 5");
+        else stroke.removeAttribute("stroke-dasharray");
+      }
+      group.setAttribute("opacity",front?".91":".65");
+      for(const node of [edge,path])node.setAttribute("d",shaft);
+      for(const node of [rim,head])node.setAttribute("d",arrow.head);
+      edge.setAttribute("stroke-width",width+border*2);
+      path.setAttribute("stroke-width",width);
+      rim.setAttribute("stroke-width",border*2);
+    }
+  }
+  // Draw one path per side, anchored to actual world positions, not route samples.
+  const insignia = ["#ff6747","#54afff","#78bfff"].map(fill=>{
+    const node=win.document.createElementNS(ns,"path");
+    node.setAttribute("fill",fill);
+    node.setAttribute("stroke","#171916");
+    node.setAttribute("stroke-width","1.25");
+    node.setAttribute("stroke-linejoin","round");
+    routes.append(node);
+    return node;
+  });
+  function markFormations(s,W,H){
+    const marks=["","",""];
+    const point=V();
+    const ahead=V();
+    function mark(pos,side,dir){
+      point.copy(pos).multiply(scene.scale);
+      if(point.distanceTo(camera.position)<115) return;
+      point.project(camera);
+      if(Math.abs(point.z)>1||Math.abs(point.x)>.98||Math.abs(point.y)>.91) return;
+      const x=Math.round((1+point.x)*W/2), y=Math.round((1-point.y)*H/2);
+      // Project the direction through the live camera so turning the map also
+      // turns the chevrons. Hold, surrender and aircraft retain their own marks.
+      if(dir){
+        ahead.copy(pos).multiply(scene.scale).addScaledVector(dir,2).project(camera);
+        const dx=(ahead.x-point.x)*W, dy=(point.y-ahead.y)*H;
+        const len=Math.hypot(dx,dy);
+        if(len>.1 && Math.abs(ahead.z)<1){
+          const ux=dx/len,uy=dy/len;
+          const tipX=x+ux*12,tipY=y+uy*12;
+          const corner=(back,wing)=>
+            (tipX-ux*back-uy*wing).toFixed(1)+" "+(tipY-uy*back+ux*wing).toFixed(1);
+          marks[side]+="M"+corner(0,0)+"L"+corner(10,5.5)+"L"+corner(7,0)+"L"+corner(10,-5.5)+"Z";
+          return;
+        }
+      }
+      marks[side]+="M"+x+" "+(y-(side===2?12:4))+
+        (side===2?"l-6 -9h12z":"l-4 -6h8z");
+    }
+    for(const {group,enemy,paths} of moving){
+      if(!group.visible || (enemy && s>=83)) continue;
+      // Dot the actual visible formation at distances where a person spans a few pixels.
+      if(live && $("#unitRings").checked && camera.position.distanceTo(orbit.target)>115){
+        for(const man of group.children){
+          if(!man.visible)continue;
+          point.copy(man.position).multiplyScalar(group.scale.x).add(group.position)
+            .multiply(scene.scale).project(camera);
+          if(Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1)continue;
+          const x=Math.round((1+point.x)*W/2),y=Math.round((1-point.y)*H/2);
+          marks[enemy?0:1]+="M"+x+" "+y+"h2.8v2.8h-2.8Z";
+        }
+      }
+      mark(group.position,enemy?0:1,advanceDirection(paths,s,scene.scale));
+    }
+    for(const tank of tanks) if(tank.visible) mark(tank.position,1);
+    for(const plane of air) if(plane.visible) mark(plane.position,2);
+    insignia.forEach((node,i)=>node.setAttribute("d",marks[i]));
+  }
   const labels = new Map();
+  // Badge text is fixed per name. Measure once per viewport/font change.
+  let metricsKey = "";
+  win.document.fonts?.addEventListener("loadingdone", () => { metricsKey = ""; });
   let lastTime = -1,
     lieyuAnchor = 0;
-  function annotate(s) {
+  function annotate(s,landSurface) {
     const cut = Math.abs(s - lastTime) > 1;
     lastTime = s;
     const W = win.innerWidth,
       H = win.innerHeight;
+    const key = W + "/" + H + "/" + win.devicePixelRatio;
+    if (metricsKey !== key) {
+      for (const el of labels.values()) el.badgeSize = null;
+      metricsKey = key;
+    }
+    const showRoutes = !inspection && (front || !live);
+    routes.style.display=showRoutes?"block":"none";
+    if(showRoutes)traceFront(s,W,H,landSurface);
+    if(front)markFormations(s,W,H);
+    else for(const node of insignia)node.setAttribute("d","");
     const occupied = ["#lens", "header", "#environment", "footer"].map((q) =>
       $(q).getBoundingClientRect(),
     );
     const limit = occupied[3].top - 6;
-    if (W > 1440)
-      occupied.push({ left: 0, top: 0, right: W * 0.35, bottom: H * 0.108 });
+    occupied.push({ left: 0, top: 0, right: Math.max(470,W*.35), bottom: H*.15 });
+    const hudCount = occupied.length;
+    if(front){
+      occupied.push(...formationFootprints(scene,moving,camera,W,H,s));
+      for(const {unit} of trails){
+        if(!unit.group.visible || s>=83)continue;
+        const p=world(unit.group.position).project(camera);
+        if(Math.abs(p.z)>1)continue;
+        const x=(1+p.x)*W*.5, y=(1-p.y)*H*.5;
+        occupied.push({left:x-14,right:x+14,top:y-18,bottom:y+14});
+      }
+    }
     const shown = new Set();
     function place(name, pos, color, range = 420) {
       const p = world(pos);
@@ -739,15 +1212,15 @@ export function createCinema({
         labels.set(name, el);
       }
       if (el.hidden || cut) el.labelOffset = null;
-      el.classList.toggle(
-        "landmark",
-        color === gold && !name.includes("投降") && !name.includes("擱淺"),
-      );
-      el.hidden = false;
-      const w = el.offsetWidth,
-        h = el.offsetHeight;
+      const landmark = color === gold && !name.includes("投降") && !name.includes("擱淺");
+      if (el.hidden) el.hidden = false;
+      if (el.badgeSize?.landmark !== landmark) {
+        el.classList.toggle("landmark", landmark);
+        el.badgeSize = { landmark, w: el.offsetWidth, h: el.offsetHeight };
+      }
+      const { w, h } = el.badgeSize;
       const slots = [
-        [0, -34],
+        [0, front && color === enemy ? -45 : -34],
         [0, -69],
         [58, -42],
         [-58, -42],
@@ -758,6 +1231,10 @@ export function createCinema({
         [102, -110],
         [-102, -110],
       ];
+      if(front){
+        slots.push([116,-32],[-116,-32],[86,38],[-86,38],[0,53],[0,86],[138,-91],[-138,-91]);
+      }
+      if(front && name.startsWith("國 "))slots.unshift([84,39],[-84,39],[0,49]);
       if (name === "北山斷崖")
         slots.unshift([-Math.min(W * 0.12, 152), -Math.min(H * 0.11, 100)]);
       if (el.labelOffset) slots.unshift(el.labelOffset);
@@ -769,18 +1246,14 @@ export function createCinema({
           right = left + w,
           bottom = top + h;
         if (
-          (name !== "北山斷崖" &&
-            name !== "雙鯉湖" &&
-            (top < 8 || bottom > limit)) ||
-          (name !== "北山斷崖" &&
-            name !== "雙鯉湖" &&
-            occupied.some(
-              (r) =>
-                right + 6 > r.left &&
-                left - 6 < r.right &&
-                bottom + 5 > r.top &&
-                top - 5 < r.bottom,
-            ))
+          top < 8 || bottom > limit ||
+          occupied.some((r, index) => {
+            // Landmarks may overlap world labels, but never the replay controls.
+            if (index >= hudCount && (name === "北山斷崖" || name === "雙鯉湖"))
+              return false;
+            return right + 6 > r.left && left - 6 < r.right &&
+              bottom + 5 > r.top && top - 5 < r.bottom;
+          })
         )
           continue;
         occupied.push({ left, right, top, bottom });
@@ -827,6 +1300,26 @@ export function createCinema({
     function follow(name, obj, y, color, range) {
       if (obj.visible)
         place(name, obj.position.clone().add(V(0, y, 0)), color, range);
+    }
+    if(!front && !inspection)for(const u of moving){
+      if(!u.group.visible || (u.enemy && s>=83))continue;
+      const p=u.group.position.clone();
+      p.y=(landSurface?.(p.x,p.z) ?? height(p.x,p.z))+1.65;
+      // Keep a badge on the visible flank when its centre leaves the screen.
+      const anchor=world(p).project(camera);
+      if(Math.abs(anchor.x)>.88 || Math.abs(anchor.y)>.73 || Math.abs(anchor.z)>1){
+        let best=Infinity;
+        for(const man of u.group.children){
+          if(!man.visible)continue;
+          const foot=man.position.clone().multiplyScalar(u.group.scale.x).add(u.group.position);
+          foot.y+=1.4;
+          const q=world(foot).project(camera);
+          if(Math.abs(q.x)>.9||Math.abs(q.y)>.72||Math.abs(q.z)>1)continue;
+          const distance=q.x*q.x+q.y*q.y;
+          if(distance<best){best=distance;p.copy(foot)}
+        }
+      }
+      place(u.tag.el.textContent,p,u.enemy?enemy:roc,330);
     }
     if (s >= 70) landmark("北山斷崖", [cliff[0] + 11, cliff[1] + 5]);
     if (s >= 48 && s < 86) place("雙鯉湖", V(134, 1.15, 60), gold, 950);
@@ -884,12 +1377,16 @@ export function createCinema({
       5,
       roc,
     );
-    if (s >= 71 && s < 78) follow("P-47 戰機", air[1], 5, roc);
+    if (s >= (live?70:71) && s < 78) follow("P-47 戰機", air[1], 5, roc);
     follow("中榮艦", ship, 19, roc);
-    if (s >= 10 && s < 71) follow("國 戰車排", tanks[0], 9, roc, 640);
+    if ((!front || camera.position.distanceTo(orbit.target)<150) && s >= 10 && s < 71) follow("國 戰車排", tanks[0], 9, roc, 640);
     for (const u of moving)
-      if (!(u.enemy && s >= 83))
-        follow(u.tag.el.textContent, u.group, 7, u.enemy ? enemy : roc, 270);
+      if (front && !(u.enemy && s >= 83) && (u.enemy || camera.position.distanceTo(orbit.target)<150))
+        follow(u.tag.el.textContent, u.group, 7, u.enemy ? enemy : roc, front ? 1200 : 270);
+    if(front && camera.position.distanceTo(orbit.target)>=150){
+      for(const u of nearbyLabels(scene,moving,camera,W,H,s))
+        follow(u.tag.el.textContent,u.group,3,roc,1200);
+    }
     function landmark(name, [x, z], range = 345) {
       place(name, V(x, height(x, z) + 2, z), gold, range);
     }
@@ -920,31 +1417,53 @@ export function createCinema({
         break;
       }
     }
-    for (const [name, el] of labels) if (!shown.has(name)) el.hidden = true;
+    for (const [name, el] of labels) if (!shown.has(name) && !el.hidden) el.hidden = true;
   }
 
-  function draw(s, baseCamera, atmosphere, drop, minute, land, seconds) {
+  function draw(s, baseCamera, atmosphere, drop, minute, land, seconds, updateLens) {
     uniforms.drop.value = drop;
+    if (bank) bank.group.visible = active && s < 16;
     root.visible = active;
     atmosphere.visible = !active;
     if (active) {
-      guide(s);
-      annotate(s);
+      updateLens(guide(s, land, seconds));
+      if (free && land) {
+        const floor = land.surface(camera.position.x, camera.position.z / scene.scale.z);
+        if (Number.isFinite(floor) && camera.position.y < floor * scene.scale.y + .82) {
+          camera.position.y = floor * scene.scale.y + .82;
+          camera.lookAt(orbit.target);
+          camera.updateMatrixWorld();
+        }
+      }
+      // fitModel restores the physical basis each frame before this map emphasis.
+      if (front) {
+        const emphasis=T.MathUtils.smoothstep(camera.position.distanceTo(orbit.target),85,205);
+        const factor=1+1.14*emphasis;
+        const zoom=V(factor,factor,factor);
+        for(const plane of air) if(plane.visible && (s<47 || plane.userData.model==="p47"))
+          plane.matrix.scale(V(1+2.3*emphasis,1+2.3*emphasis,1+2.3*emphasis));
+
+        for(const tank of tanks) if(tank.visible) tank.matrix.scale(zoom);
+      }
+      annotate(s, land?.surface);
     }
-    fleet.forEach(({ o }, i) =>
+    updateTankTier(tanks,active ? camera : baseCamera,win.innerHeight,scene.scale,renderer.domElement);
+    fleet.forEach(({ o }, i) => {
+      const k = o.visible ? o.scale.x : 0;
+      uniforms.flotation.value[i]=o.position.y*scene.scale.y;
       uniforms.hulls.value[i].set(
         o.position.x,
         o.position.z * scene.scale.z,
-        o.visible ? o.scale.x : 0,
-      ),
-    );
+        Math.sin(o.rotation.y)*k,
+        Math.cos(o.rotation.y)*k,
+      );
+    });
     uniforms.coastTint.value = win.document.querySelector(
       "[data-env=coastalDepth]",
     ).checked
       ? 1
       : 0;
-    const u = uniforms,
-      t = win.performance.now() / 1000;
+    const u = uniforms;
     const mode = $("#light").value,
       auto = mode === "auto";
     const astro = celestial(minute);
@@ -964,27 +1483,38 @@ export function createCinema({
       land.windows.material.uniforms.night.value = 1 - day;
       land.windows.material.uniforms.clock.value = s;
     }
-    if (land)
-      land.treeMaterial.color.setRGB(
-        0.26 + 0.8 * day + 0.24 * dawn,
-        0.32 + 0.76 * day,
-        0.44 + 0.52 * day,
-      );
     u.moonDir.value.copy(astro.moon);
     u.lunar.value = astro.phase;
     if (!active) {
       for (const band of tideBands) band.material.uniforms.brightness.value = 1;
       sun.position.sub(sun.target.position);
       sun.target.position.copy(controls.target);
+      land?.lightGroves(1);
       sun.position.normalize().multiplyScalar(430).add(sun.target.position);
-      land?.showWoodlot(controls.target);
+      land?.showWoodlot(controls.target,baseCamera);
+      updatePeople(baseCamera,win.innerHeight,renderer.domElement);
       renderer.render(scene, baseCamera);
       return;
     }
     const enabled = (id) => ($("[data-env=" + id + "]").checked ? 1 : 0);
     u.day.value = day;
     u.dawn.value = dawn;
-    u.clock.value = t;
+    u.clock.value = seconds;
+    u.underway.value=s>=63 ? 1-smooth((s-66.9)/.55) : smooth((s-4.2)/1.1)*(1-smooth((s-14)/1.6));
+    u.squall.value=1-smooth((s-12)/5);
+    const steps=[];
+    if(s<4.25) for(const {group} of boarding){
+      if(!group.visible)continue;
+      for(const man of group.children){
+        const f=man.userData.step;
+        if(f)steps.push(f);
+      }
+    }
+    const distance=f=>(f[0]-camera.position.x)**2+(f[1]-camera.position.z)**2;
+    steps.sort((a,b)=>distance(a)-distance(b));
+    u.stepCount.value=Math.min(steps.length,u.footfalls.value.length);
+    for(let i=0;i<u.stepCount.value;i++)u.footfalls.value[i].set(...steps[i]);
+    renderer.domElement.dataset.crossing=JSON.stringify({steps:steps.length,boats:fleet.filter(b=>b.o.visible).length,deck:boarding.map(b=>b.group.children.length),types:fleet.map(b=>b.o.userData.model),clearance:fleet.map(b=>b.o.userData.clearance).filter(Number.isFinite),roll:fleet[7].o.rotation.z});
     u.motion.value =
       enabled("oceanMotion") * Number($("#surface").value === "live");
     u.glint.value = enabled("sunGlint");
@@ -993,7 +1523,7 @@ export function createCinema({
       b.brightness.value = day;
       b.twilight.value = dawn;
       b.motion.value = u.motion.value;
-      b.clock.value = t;
+      b.clock.value = u.clock.value;
     }
     u.clouds.value =
       enabled("clouds") *
@@ -1015,7 +1545,7 @@ export function createCinema({
       0.3 + 0.43 * day,
       T.SRGBColorSpace,
     );
-    mist.density = 0.0027 * u.haze.value;
+    mist.density = (front ? 0.0011 : 0.0027) * u.haze.value;
     scene.fog = mist;
     oldSun = sun.color.clone();
     const strength = sun.intensity,
@@ -1025,17 +1555,18 @@ export function createCinema({
     sun.position.copy(u.lightDir.value);
     if (sun.position.y < 0.04)
       sun.position.copy(astro.moon.y > 0.08 ? astro.moon : V(-0.6, 0.6, -0.35));
-    sun.position.y = Math.max(0.35, sun.position.y);
+    sun.position.y = Math.max(0.26, sun.position.y);
+    land?.lightGroves(day);
     sun.position.normalize().multiplyScalar(430).add(sun.target.position);
     sun.color
       .set(0xaac8ff)
       .lerp(new T.Color(0xfff2d9), day)
-      .lerp(new T.Color(0xffcdc4), dawn);
+      .lerp(new T.Color(0xffcd96), dawn);
     sun.intensity = 0.96 + day * 1.33;
-    hemi.intensity = baseH * (0.56 + day * 0.44);
+    hemi.intensity = baseH * (0.56 + day * 0.29);
     const savedShadow = sun.shadow.intensity;
     // Keep the astronomical night and dawn transitions while grading daylight.
-    sun.shadow.intensity = 0.78;
+    sun.shadow.intensity = 0.87;
     const key = day * (1 - dawn);
     const airView = smooth((s - 69) / 1.5) * (1 - smooth((s - 76) / 2));
     const fleetView =
@@ -1047,19 +1578,56 @@ export function createCinema({
       (1 - 0.81 * airView) *
       (1 - 0.89 * fleetView) *
       (0.23 + 0.77 * smooth((seconds - 5) / 4));
-    mist.color.lerp(new T.Color(0xb4c5cb), key);
-    sun.position.lerp(orbit.target.clone().add(V(-289, 324, -98)), key);
-    sun.color.lerp(new T.Color(0xffe6ba), key);
-    sun.intensity += 0.89 * key;
-    hemi.intensity += baseH * 0.02 * key;
-    land?.showWoodlot(orbit.target);
-    renderer.render(scene, camera);
+    // Sun azimuth, skylight and ground bounce are common to every lens.
+    // Use the same direction that drives the sky and ocean reflections.
+    const lowSun=day*(1-smooth((u.lightDir.value.y-.12)/.47));
+    const savedSky=hemi.color.clone(), savedGround=hemi.groundColor.clone();
+    hemi.color.set(0xadc3e0).lerp(new T.Color(0xd3dde4),day);
+    hemi.groundColor.set(0x4e483e).lerp(new T.Color(0x9e8564),day);
+    const litNight=(1-day)*Math.max(
+      smooth((s-16)/.4)*smooth((30-s)/.7),
+      smooth((s-63)/.4)*smooth((70-s)/.7),
+      smooth((seconds-105.2)/.7)*smooth((109.5-seconds)/.65));
+    const shimmer=1+.076*Math.sin(seconds*5.4)+.04*Math.sin(seconds*9.5);
+    hemi.intensity=baseH*(.71+.25*day+.21*lowSun+.32*litNight*shimmer);
+    sun.intensity+=.44*litNight*shimmer;
+    sun.color.lerp(new T.Color(0xffeed6),key).lerp(new T.Color(0xffdbad),lowSun*.76);
+    sun.intensity+=.54*key+.49*lowSun;
+    sun.shadow.intensity=.74-.045*lowSun;
+    mist.color.lerp(new T.Color(0x637589),.62*(1-day));
+    mist.color.lerp(new T.Color(0xbac2c3),key)
+      .lerp(new T.Color(0xe9ceae),lowSun*.58);
+    const sight=camera.position.distanceTo(orbit.target);
+    const distant=smooth((sight-70)/210);
+    const daylightHaze=(.00104+.00047*lowSun+.00094*(1-day))*u.haze.value;
+    mist.density=T.MathUtils.lerp(mist.density,daylightHaze,distant);
+    if(front)mist.density=daylightHaze;
+    // Retain oblique depth haze while keeping the whole island legible overhead.
+    mist.density*=1.-.97*smooth((camera.position.y-24)/63);
+    land?.showWoodlot(orbit.target,camera);
+    try {
+      preflight(camera);
+      if (!bank && land && s < 16) bank = departureBank(scene, dadengEdge, land.surface,land.relics);
+      if (bank) bank.group.visible = s < 16;
+      if(bank&&s<16){
+        showQueue(bank,s);
+        renderer.domElement.dataset.staging=JSON.stringify(bank.group.userData.staging);
+      }
+      updatePeople(camera,win.innerHeight,renderer.domElement);
+      formations.prepare(camera,win.innerHeight,s,true,front);
+      renderer.domElement.dataset.representatives=String(formations.count());
+      renderer.render(scene, camera);
+    } finally {
+      formations.restore();
+    }
     sun.shadow.intensity = savedShadow;
     sun.target.position.copy(previousTarget);
     sun.intensity = strength;
     sun.color.copy(oldSun);
     sun.position.copy(oldDirection);
     hemi.intensity = baseH;
+    hemi.color.copy(savedSky);
+    hemi.groundColor.copy(savedGround);
     scene.fog = fog;
   }
   return {
@@ -1069,11 +1637,18 @@ export function createCinema({
     get active() {
       return active;
     },
-    reset() {
+    get front() { return front; },
+
+    showFront() { setFront(true); },
+    trackTroops() { troops = true; },
+    inspect(name) { inspection = viewpoints[name]; },
+    reset(keepView = false) {
+      if (!keepView) setFront(false);
       free = false;
     },
     dispose() {
       overlay.remove();
+      formations.dispose();
       beachTexture.dispose();
       orbit.dispose();
     },

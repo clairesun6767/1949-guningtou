@@ -3,6 +3,7 @@
 // a direct @types/node dependency.
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
+import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 import { viteStaticCopy } from 'vite-plugin-static-copy';
 import fs from 'node:fs';
@@ -62,14 +63,33 @@ function localAerialPocPlugin() {
   };
 }
 
+// GitHub Pages project site: every URL lives under this base path.
+const BASE_PATH = '/1949-guningtou';
+
+// Routes that must never be indexed: internal tooling, the region sandbox, the
+// research editor (already noindex,nofollow in-page), the meta-refresh root stub
+// and the 404 status page. Data pages only.
+const SITEMAP_EXCLUDED_PATTERNS = [
+  /^\/$/,
+  /^\/dev\//,
+  /^\/v2\/region/,
+  /\/research\/battle-map-editor\//,
+  /\/404(\.html)?$/,
+];
+
+function sitemapFilter(pageUrl) {
+  const route = new URL(pageUrl).pathname.slice(BASE_PATH.length) || '/';
+  return !SITEMAP_EXCLUDED_PATTERNS.some((pattern) => pattern.test(route));
+}
+
 // https://astro.build/config
 export default defineConfig({
   site: 'https://clairesun6767.github.io',
-  base: '/1949-guningtou',
+  base: BASE_PATH,
   trailingSlash: 'always',
   output: 'static',
 
-  integrations: [react()],
+  integrations: [react(), sitemap({ filter: sitemapFilter })],
 
   vite: {
     plugins: [

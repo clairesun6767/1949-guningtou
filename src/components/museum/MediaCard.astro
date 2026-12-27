@@ -13,7 +13,14 @@ const { asset, lang = 'zh-tw', compact = false } = Astro.props;
 const isEnglish = lang === 'en';
 const isSimplified = lang === 'zh-cn';
 const imageSrc = asset.src.startsWith('http') ? asset.src : sitePath(asset.src);
-const sourceHref = asset.sourceUrl.startsWith('http') ? asset.sourceUrl : sitePath(asset.sourceUrl);
+// 只有 http(s) 來源才是對外可點的引用。repo 內相對路徑（例 research/xiamen-1943/manifest.json）
+// 屬內部研究紀錄，preview:guard 刻意不發佈該目錄，做成連結等於上線後必定 404。
+const externalSourceUrl = /^https?:\/\//i.test(asset.sourceUrl.trim()) ? asset.sourceUrl.trim() : null;
+const internalSourceNote = isEnglish
+  ? ' (internal research record, not published)'
+  : isSimplified
+    ? '（内部研究纪录，不对外公开）'
+    : '（內部研究紀錄，不對外公開）';
 const title = isEnglish ? asset.titleEn : isSimplified ? toSimplified(asset.titleZh) : asset.titleZh;
 const caption = isEnglish ? asset.captionEn : isSimplified ? toSimplified(asset.captionZh) : asset.captionZh;
 const source = isEnglish ? asset.sourceEn : isSimplified ? toSimplified(asset.sourceZh) : asset.sourceZh;
@@ -31,7 +38,11 @@ const source = isEnglish ? asset.sourceEn : isSimplified ? toSimplified(asset.so
     <h3>{title}</h3>
     <p>{caption}</p>
     <div class="museum-media-card__source">
-      <a href={sourceHref} target="_blank" rel="noopener noreferrer">{source} ↗</a>
+      {externalSourceUrl ? (
+        <a href={externalSourceUrl} target="_blank" rel="noopener noreferrer">{source} ↗</a>
+      ) : (
+        <span>{source}{internalSourceNote}</span>
+      )}
       <span>{asset.rights}</span>
     </div>
   </div>

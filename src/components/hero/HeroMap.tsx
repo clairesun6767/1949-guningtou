@@ -1,7 +1,10 @@
 import { MobileReplay, HistoryNotes } from "./MobileReplay";
 import { useEffect, useRef, useState } from "react";
 import HistoricalMapExperience from "../map/HistoricalMapExperience";
-import layout from "./homeReplay.html?raw";
+import template from "./homeReplay.html?raw";
+import css from "./replayLive.css?raw";
+import {liveLayout} from "./replayPage.js";
+const layout=liveLayout(template,css);
 
 interface Props {
   base?: string;
@@ -19,35 +22,40 @@ export default function HeroMap({
         "(max-width: 820px), (pointer: coarse) and (hover: none)",
       ).matches || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent),
   );
-  if (mobile) return <MobileReplay base={base} lang={lang} />;
+  if (mobile && lang !== "zh-tw") return <MobileReplay base={base} lang={lang} />;
   return <DesktopReplay base={base} lang={lang} />;
 }
 
 function DesktopReplay({ base, lang }: Required<Props>) {
   const [replay, setReplay] = useState(lang === "zh-tw");
+  const [video,setVideo]=useState(()=>new URLSearchParams(window.location.search).get("video")==="1");
   const [frame, setFrame] = useState<Window | null>(null);
   const fallback = useRef(false);
 
   useEffect(() => {
-    if (!frame || !replay) return;
+    if (!frame || !replay || video) return;
     const request = new AbortController();
     let stop: (() => void) | undefined;
     const recover = () => {
       if (request.signal.aborted) return;
       fallback.current = true;
-      setReplay(false);
+      setVideo(true);
     };
-    void import("./homeReplay.js")
-      .then(async ({ loadReplay, startReplay }) => {
-        const data = await loadReplay(base, request.signal);
-        if (!request.signal.aborted) stop = startReplay(frame, data, recover);
+    const surface=frame.document.querySelector("canvas");
+    surface?.addEventListener("webglcontextlost",recover);
+    void import("./replayLive.js")
+      .then(async ({startLiveReplay}) => {
+        if(request.signal.aborted)return;
+        stop = await startLiveReplay(frame,base,request.signal,recover);
+        if(request.signal.aborted)stop?.();
       })
       .catch(recover);
     return () => {
+      surface?.removeEventListener("webglcontextlost",recover);
       request.abort();
       stop?.();
     };
-  }, [frame, replay, base]);
+  }, [frame, replay, base, video]);
 
   if (lang !== "zh-tw")
     return <HistoricalMapExperience base={base} lang={lang} compact />;
@@ -57,21 +65,20 @@ function DesktopReplay({ base, lang }: Required<Props>) {
         style={{ background: "#19241f", textAlign: "right", padding: "5px 3%" }}
       >
         {fallback.current && (
-          <span role="status">未能載入推演，已開啟原地圖。 </span>
+          <span role="status">未能載入即時模型，已開啟舊版影片。 </span>
         )}
-        <button
-          type="button"
-          style={{ color: "#ead2a3", cursor: "pointer", fontSize: "14px" }}
-          onClick={() => {
-            fallback.current = false;
-            setFrame(null);
-            setReplay(!replay);
-          }}
-        >
-          {replay ? "切換至原版互動地圖" : "開啟戰役推演"}
-        </button>
+        {(["即時導覽","舊版影片","原版互動地圖"] as const).map((title,i)=>(
+          <button key={title} type="button"
+            aria-pressed={i===(video?1:replay?0:2)}
+            style={{color:"#ffe1a4",cursor:"pointer",fontSize:14,padding:"5px 10px",borderBottom:i===(video?1:replay?0:2)?"2px solid #ffe1a4":"2px solid transparent"}}
+            onClick={()=>{
+              if(i===(video?1:replay?0:2))return;
+              fallback.current=false;
+              setFrame(null);setReplay(i===0);setVideo(i===1);
+            }}>{title}</button>
+        ))}
       </div>
-      {replay ? (
+      {video ? <MobileReplay base={base} lang={lang} /> : replay ? (
         <iframe
           title="古寧頭戰役動態推演"
           srcDoc={layout}
@@ -79,7 +86,7 @@ function DesktopReplay({ base, lang }: Required<Props>) {
           style={{
             display: "block",
             width: "100%",
-            height: "max(660px, calc(100svh - 164px))",
+            height: "max(350px, calc(100svh - 148px))",
             border: 0,
           }}
         />
@@ -87,18 +94,7 @@ function DesktopReplay({ base, lang }: Required<Props>) {
         <HistoricalMapExperience base={base} lang={lang} compact />
       )}
       <details className="mr-downloads">
-        <summary>下載影片與推演史料</summary>
-        <nav aria-label="下載 MP4 影片">
-          {["immersive", "flat", "angle"].map((v, i) => (
-            <a
-              key={v}
-              download={"Guningtou-" + v + "-1080p30.mp4"}
-              href={base + "/media/replay/" + v + "-1080p30.mp4"}
-            >
-              {["沉浸", "平面", "45°"][i]} · 1080p · 30 fps · MP4
-            </a>
-          ))}
-        </nav>
+        <summary>推演史料</summary>
         <HistoryNotes />
       </details>
     </section>

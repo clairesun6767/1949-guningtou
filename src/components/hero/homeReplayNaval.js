@@ -1,7 +1,9 @@
-export const boatHits = [
+const firstWave = [
   44.35, 43.87, 43.2, 42.59, 42.05, 41.9, 41.17, 40.28, 39.42, 38.66, 40.9,
   40.43, 39.75, 39.04, 38.6,
 ];
+// Keep the arrival scripts of the first fifteen boats unchanged.
+export const boatHits = firstWave.concat(firstWave.map(t=>t+1.25));
 // Cache the actual rendered terrain triangles near the final coastal positions.
 // The elevation grid alone misses the raised beach where the two meshes meet.
 export function shoreSurface(T, base, meshes, cliff, height) {
@@ -71,7 +73,7 @@ export function shoreSurface(T, base, meshes, cliff, height) {
   return footing;
 }
 
-export function navalAction(T, scene, ship, fleet, tracer) {
+export function navalAction(T, scene, ship, fleet, tracer, beach) {
   const guns = [];
   for (const z of [-19, 18]) {
     const mount = new T.Group();
@@ -102,12 +104,25 @@ export function navalAction(T, scene, ship, fleet, tracer) {
   const wreck = new T.InstancedMesh(
     new T.BoxGeometry(),
     new T.MeshStandardMaterial({ color: 0xffffff, roughness: 1 }),
-    fleet.length * 23,
+    fleet.length * 35,
   );
   wreck.frustumCulled = false;
   scene.add(wreck);
   const times = boatHits;
   const axis = new T.Vector3(0, 0, 1);
+  // Instanced droplets form a small ballistic crown at the actual sea level.
+  const spray = new T.InstancedMesh(
+    new T.OctahedronGeometry(1),
+    new T.MeshBasicMaterial({
+      color: 0xdce5e6,
+      transparent: true,
+      opacity: 0.68,
+      depthWrite: false,
+    }),
+    fleet.length * 11 * 9,
+  );
+  spray.frustumCulled = false;
+  scene.add(spray);
   const tmp = new T.Vector3();
   let sounded = -1,
     blasted = -1;
@@ -115,11 +130,40 @@ export function navalAction(T, scene, ship, fleet, tracer) {
     draw(t, fx, sound) {
       tracer.visible = false;
       debris.count = 0;
+      spray.count = 0;
       wreck.count = 0;
       for (let i = 0; i < fleet.length; i++)
         if (t >= times[i] + 0.45) {
           const centre = fleet[i].o.userData.beached;
           if (!centre) continue;
+          // Timber ribs remain at the original landing point after impact.
+          const age = t - times[i];
+          for (let rib = 0; rib < 6; rib++)
+            for (const side of [-1, 1]) {
+              const u = (rib - 2.5) * 1.02;
+              const beam = 1.24 - 0.105 * u * u;
+              piece.position.set(
+                centre.x + side * beam,
+                -0.72 + 0.11 * Math.cos(i + rib) + 0.09 * Math.abs(u),
+                centre.z + u,
+              );
+              piece.rotation.set(
+                0.09,
+                side * u * 0.18,
+                side * (0.34 + 0.16 * Math.cos(i + rib)),
+              );
+              piece.scale.set(
+                0.19,
+                (0.55 + 0.36 * Math.sin(i * 7 + rib)) * Math.min(1, age),
+                1.18,
+              );
+              piece.updateMatrix();
+              wreck.setMatrixAt(wreck.count, piece.matrix);
+              wreck.setColorAt(
+                wreck.count++,
+                color.setHex(rib % 2 ? 0x432b1e : 0x39241a),
+              );
+            }
           for (let n = 0; n < 23; n++) {
             const a = n * 2.4 + i * 8,
               d = 1 + (n % 7) * 0.76;
@@ -164,9 +208,9 @@ export function navalAction(T, scene, ship, fleet, tracer) {
           const r = (j * 0.61803 + i * 0.17) % 1;
           const speed = (6 + 16 * r) * (t >= 63 ? 0.3 : 1),
             vy = (9 + ((j * 13) % 26) + r * 12) * (t >= 63 ? 0.42 : 1);
-          const flight = vy / 20,
+          const flight = (vy + Math.sqrt(vy * vy + 80)) / 40,
             u = Math.min(age, flight);
-          const h = age > flight ? 0.2 : 1 + vy * u - 20 * u * u;
+          const h = center.y + 1 + vy * u - 20 * u * u;
           const d = 2 + speed * u;
           piece.position.set(
             center.x + Math.cos(phi) * d,
@@ -185,18 +229,44 @@ export function navalAction(T, scene, ship, fleet, tracer) {
               [0x43210f, 0xa87545, 0x281c12, 0x81402a, 0xd3b984][j % 5],
             ),
           );
-          if (j % 5 === 0 && age > flight && age < flight + 0.3)
+          if (j % 5 !== 0 || age < flight || age > flight + 0.48) continue;
+          const px = piece.position.x,
+            pz = piece.position.z;
+          const sea = (o.userData.waterY ?? 0) - 0.52 / scene.scale.y;
+          const sand = 0.47 - 0.206 * Math.max(0, beach(px) - pz);
+          const dt = age - flight;
+          if (sand > sea) {
             fx.puff(
-              piece.position.x,
-              1,
-              piece.position.z,
-              3,
-              5,
-              0xc5e8ee,
-              0.72,
+              px + dt,
+              sand + 0.35 + dt,
+              pz,
+              1.1 + dt * 3,
+              0.38 + dt,
+              0x9f8059,
+              0.46 * (1 - dt / 0.48),
+              false,
+              0,
             );
+            continue;
+          }
+          for (let n = 0; n < 9; n++) {
+            const angle = phi + n * 2.4,
+              speed = 2 + (n % 4) * 1.5;
+            const rise = (5 + (n % 5) * 1.65) * dt - 21 * dt * dt;
+            if (rise < 0) continue;
+            piece.position.set(
+              px + Math.sin(angle) * dt * speed,
+              sea + rise,
+              pz + Math.cos(angle) * dt * speed,
+            );
+            piece.rotation.set(0.22 + dt * 2, angle, 0, "YXZ");
+            piece.scale.set(0.085, 0.22 + 0.19 * (1 - dt / 0.48), 0.085);
+            piece.updateMatrix();
+            spray.setMatrixAt(spray.count++, piece.matrix);
+          }
         }
       }
+      spray.instanceMatrix.needsUpdate = true;
       debris.instanceMatrix.needsUpdate = true;
       if (debris.instanceColor) debris.instanceColor.needsUpdate = true;
       if (!ship.visible) return;
@@ -257,6 +327,8 @@ export function navalAction(T, scene, ship, fleet, tracer) {
       tracer.quaternion.setFromUnitVectors(axis, ray.normalize());
     },
     dispose() {
+      spray.dispose();
+      wreck.dispose();
       debris.dispose();
     },
   };

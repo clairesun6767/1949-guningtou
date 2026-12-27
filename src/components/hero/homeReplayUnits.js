@@ -1,3 +1,5 @@
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
+import { boatStation, deckPlaces } from "./replayCrossing.js";
 import { bindInfantry, pose } from "./homeReplayInfantry.js";
 import { clone as cloneRig } from "three/addons/utils/SkeletonUtils.js";
 import * as T from "three";
@@ -15,7 +17,7 @@ export function attachUnits(
   anisotropy,
   shipBody,
 ) {
-  const loader = new GLTFLoader(),
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),
     loaded = new Map(),
     pending = new Set(),
     textures = new Set();
@@ -43,9 +45,10 @@ export function attachUnits(
       ({ scene }) => {
         rigProps(scene, id);
         const wrapper = new T.Group();
-        const soldier = id === "roc" || id === "pla",
-          boat = id === "junk";
-        if (soldier) scene = bindInfantry(scene, id === "pla");
+        const soldier = id === "roc" || id.startsWith("pla"),
+          boat = ["junk","skiff","trader"].includes(id);
+        if(id==="trader")scene.rotation.y=-Math.PI/2;
+        if (soldier) scene = bindInfantry(scene, id.startsWith("pla"));
         scene.rotation.y +=
           id === "lst"
             ? -Math.PI / 2
@@ -79,6 +82,18 @@ export function attachUnits(
           o.receiveShadow = true;
           const m = o.material;
           if (boat && !m.userData.hullLift) {
+            // Neutral bright fibres in the red-sailed hull atlas are the stays.
+            if(id==="junk"){
+              m.customProgramCacheKey=()=>"hemp-stays";
+              m.onBeforeCompile=s=>{
+                s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>',`
+                  #include <map_fragment>
+                  float neutral=min(diffuseColor.b,min(diffuseColor.r,diffuseColor.g));
+                  float fibre=.85+.15*sin(vMapUv.y*2400.+vMapUv.x*1200.);
+                  diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.152,.066)*fibre,smoothstep(.11,.32,neutral));
+                `);
+              };
+            }
             m.userData.hullLift = {
               base: m.color.clone(),
               light: m.emissive.clone(),
@@ -121,18 +136,49 @@ export function attachUnits(
         if (boat) {
           // Find the walking surface below the rigging, once per shared hull.
           wrapper.updateMatrixWorld(true);
-          wrapper.userData.deck = Array.from({ length: 6 }, (_, i) => {
-            const x = i % 2 ? 0.92 : -0.92,
-              z = (Math.floor(i / 2) - 1) * 2.45 + 0.3;
+          wrapper.userData.deck = deckPlaces.map(([x,,z],j) => {
+            // Side passages skirt the raised cabin. Fill the bow first.
+            if(id==="junk"){
+              const row=Math.floor(j/2);
+              z=[4.28,3.02,.64,-.68,-2.37,-4.74][row];
+              x=Math.sign(x)*[.64,.88,1.04,.88,1.68,.68][row];
+            }else if(id==="trader"){
+              z=[4.12,3.08,1.31,-.25,-1.82,-3.34][Math.floor(j/2)];
+            }else {
+              z=[4.02,2.65,1.15,-.36,-1.92,-3.6][Math.floor(j/2)];
+              x=Math.sign(x)*(j<2?.51:.69);
+            }
             const cast = new T.Raycaster(
-              new T.Vector3(x, 3.1, z),
+              new T.Vector3(x, 2.05, z),
               new T.Vector3(0, -1, 0),
             );
             const hit = cast
               .intersectObject(wrapper, true)
-              .find((h) => h.point.y > 0.18 && h.point.y < 2.5);
+              .find((h) => h.point.y > -.24 && h.point.y < 1.85);
             return [x, hit?.point.y ?? 1.13, z];
           });
+          if(id!=="skiff"){
+            for(const z of (id==="junk"?[1.84,-3.62]:[2.2,-4.45])){
+              for(const side of [-1,1]){
+                const x=side*(id==="junk"?1.08:.94);
+                const hit=new T.Raycaster(new T.Vector3(x,2.05,z),new T.Vector3(0,-1,0))
+                  .intersectObject(wrapper,true).find(h=>h.point.y>-.24 && h.point.y<1.85);
+                if(hit)wrapper.userData.deck.push([x,hit.point.y,z]);
+              }
+            }
+          }
+          // Sample unoccupied deck beside the centreline. Never put fishing
+          // tackle on the cabin roof or on an assigned passenger position.
+          const cargo=[];
+          for(const z of id==="junk"?[-.76,-.42,3.57,2.69]:[-4.95,5.04,-2.7,2.68,1.9,-1.9]){
+            for(const x of [0,-.31,.31]){
+              if(wrapper.userData.deck.some(([u,,v])=>Math.hypot(x-u,z-v)<.83))continue;
+              const ray=new T.Raycaster(new T.Vector3(x,2.1,z),new T.Vector3(0,-1,0));
+              const hit=ray.intersectObject(wrapper,true).find(h=>h.point.y>-.12&&h.point.y<1.8);
+              if(hit&&(id!=="junk"||hit.point.y<1.24))cargo.push([x,hit.point.y,z]);
+            }
+          }
+          wrapper.userData.cargo=cargo;
           canvas.dataset.deck = JSON.stringify(wrapper.userData.deck);
         }
         loaded.set(id, wrapper);
@@ -146,6 +192,37 @@ export function attachUnits(
       undefined,
       (err) => console.warn("Model unavailable", id, err),
     );
+  }
+  function hullNumber(model, number){
+    const canvas=document.createElement("canvas");
+    canvas.width=256;canvas.height=128;
+    const c=canvas.getContext("2d");
+    c.font="bold 120px Arial";
+    c.fillStyle="#fff4cc";c.textAlign="center";
+    c.fillText(number,128,107,238);
+    const digits=new T.CanvasTexture(canvas);
+    textures.add(digits);
+    model.updateMatrixWorld(true);
+    model.traverse(o=>{
+      if(!o.isMesh)return;
+      const original=o.material;
+      const m=o.material=original.clone();
+      const local=o.matrixWorld.clone();
+      m.customProgramCacheKey=()=>"m5a1-"+number+"-"+o.id;
+      m.onBeforeCompile=shader=>{
+        original.onBeforeCompile(shader);
+        shader.uniforms.hullBasis={value:local};
+        shader.uniforms.digits={value:digits};
+        shader.vertexShader="uniform mat4 hullBasis; varying vec3 hullPos;\n"+shader.vertexShader.replace("#include <begin_vertex>","#include <begin_vertex>\nhullPos=(hullBasis*vec4(position,1.)).xyz;");
+        shader.fragmentShader="uniform sampler2D digits; varying vec3 hullPos;\n"+shader.fragmentShader.replace("#include <color_fragment>",`
+          #include <color_fragment>
+          vec2 uvMark=vec2((5.24-hullPos.z)*sign(hullPos.x)/3.9,(hullPos.y-4.95)/1.84)+.5;
+          if(abs(hullPos.x)>2.7 && all(greaterThan(uvMark,vec2(0.))) && all(lessThan(uvMark,vec2(1.)))){
+            float ink=texture2D(digits,uvMark).a;
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.89,.86,.72),ink*.95);
+          }`);
+      };
+    });
   }
   function use(parent, id) {
     if (parent.userData.model === id) return;
@@ -166,15 +243,58 @@ export function attachUnits(
     const variants = parent.userData.variants;
     if (!variants[id]) {
       variants[id] = cloneRig(loaded.get(id));
+      if(id==="m5a1" && parent.userData.number)hullNumber(variants[id],parent.userData.number);
       parent.add(variants[id]);
     }
     Object.entries(variants).forEach(([k, obj]) => (obj.visible = k === id));
     parent.userData.model = id;
   }
+
+  const uniforms=new Map();
+  function dress(man,index){
+    const id=man.userData.model;
+    const mesh=man.userData.variants[id].children[0].children[0];
+    const v=index%3,key=id+v;
+    if(!uniforms.has(key)){
+      const base=mesh.material,mat=base.clone();
+      mat.customProgramCacheKey=()=>'campaign'+v;
+      mat.onBeforeCompile=shader=>{
+        base.onBeforeCompile(shader);
+        shader.fragmentShader=shader.fragmentShader.replace('float k=dot(diffuseColor.rgb','vec3 rawCloth=diffuseColor.rgb;float k=dot(diffuseColor.rgb');
+        shader.uniforms.fabricTone.value=new T.Color([0xa49879,0x9c8e76,0xaaa28d][v]);
+        shader.vertexShader='varying vec3 tailoring;\n'+shader.vertexShader.replace('vBodyHeight=position.y;',`vBodyHeight=position.y;tailoring=position;
+          float folds=sin(position.y*194.+position.x*31.+${v}.+4.*sin(position.z*38.));
+          transformed.z+=.0035*folds*smoothstep(.17,.3,position.y)*(1.-smoothstep(.73,.8,position.y));
+          transformed.x*=1.+${(v-1).toFixed(1)}*(.055+.055*smoothstep(.8,.9,position.y));
+          transformed.z+=${(v-1).toFixed(1)}*.009*smoothstep(.8,.89,position.y);`);
+        shader.fragmentShader='varying vec3 tailoring;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+          vec3 q=tailoring+${v}.;
+          float stain=sin(q.y*75.+q.z*15.)*cos(39.*q.x+sin(89.*q.z)*2.);
+          float crease=sin(q.y*194.+q.x*31.+4.*sin(q.z*38.));
+          diffuseColor.rgb*=.91+.11*stain+.073*crease-.28*(1.-smoothstep(.02,.33,tailoring.y));
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.26,.204,.133),.24*smoothstep(.51,.91,stain));
+          vec2 thread=vec2(q.x+.63*q.z,q.y+.29*q.z)*2960.;
+          float weave=sin(thread.x)*cos(thread.y)*(1.-smoothstep(.65,3.1,length(fwidth(thread))));
+          float grit=fract(52.982*fract(dot(floor(thread*.62),vec2(.06711,.005837))));
+          float fabric=smoothstep(.14,.27,tailoring.y)*(1.-smoothstep(.77,.82,tailoring.y));
+          diffuseColor.rgb*=1.+fabric*(.24*weave+.36*(grit-.5)*(1.-smoothstep(.72,3.,length(fwidth(thread)))));
+          // Use the original albedo to distinguish the skin from a rolled cuff.
+          float palm=smoothstep(.22,.259,abs(tailoring.x))*(1.-smoothstep(.523,.557,tailoring.y))*smoothstep(1.45,1.86,rawCloth.r/max(.025,rawCloth.g));
+          vec3 skin=vec3(.49,.272,.159)*(.59+.62*clamp(k*4.,0.,1.));
+          diffuseColor.rgb=mix(diffuseColor.rgb,skin,palm);`);
+      };
+      uniforms.set(key,mat);
+    }
+    mesh.material=uniforms.get(key);
+  }
   function update(t) {
     use(shipBody, "lst");
     tanks.forEach((g) => use(g, "m5a1"));
-    if (loaded.has("junk")) fleet.forEach(({ o }) => use(o, "junk"));
+    fleet.forEach(({o},i)=>{
+      const id=boatStation(i).model;
+      use(o,id);
+      o.userData.deck=o.userData.variants?.[id]?.userData.deck || deckPlaces;
+    });
     for (const { enemy, group, paths } of moving) {
       const id = enemy ? "pla" : "roc";
       if (!group.visible) continue;
@@ -196,9 +316,12 @@ export function attachUnits(
         });
       if (loaded.has(id))
         group.children.forEach((o, j) => {
-          use(o, id);
+          const serial=j+(group.userData.transport||0);
+          const variant=enemy&&t<16&&group.userData.transport?["pla","pla1","pla2","pla3"][serial%4]:id;
+          use(o, loaded.has(variant)?variant:id);
+          if(id==="pla"&&group.userData.transport) dress(o,serial);
           pose(
-            o.userData.variants[id],
+            o.userData.variants[o.userData.model],
             t,
             group.userData.transport && t > 62
               ? T.MathUtils.smoothstep(
@@ -215,6 +338,9 @@ export function attachUnits(
                 path &&
                 path.c.getLength() / (path.end - path.start) > 3),
           );
+          if (group.userData.transport && t<16 && t>1.7+Math.floor(j/2)*.47) {
+            pose(o.userData.variants[o.userData.model],t,0,enemy,j,false);
+          }
           o.children[7].rotation.x =
             -0.08 + 0.05 * walk * Math.sin(t * 9.7 + j * 2.23);
           o.children[8].visible = true;
@@ -250,16 +376,18 @@ export function attachUnits(
       t.image?.close?.();
     });
     loaded.clear();
+    uniforms.forEach(m=>m.dispose());
     textures.clear();
   }
   for (const id of Object.keys(sizes))
     if (id !== "lst" && !id.startsWith("type")) request(id);
-  for (const id of ["lst", "roc", "pla", "junk", "type24", "type38"]) {
+  for (const id of ["lst", "roc", "pla","pla1","pla2","pla3","skiff","trader", "junk", "type24", "type38"]) {
     const source = extras["./replayModels/" + id + ".glb"];
     if (source) request(id, source);
   }
   return {
     update,
+    source: (id) => loaded.get(id),
     dispose() {
       disposed = true;
       release();

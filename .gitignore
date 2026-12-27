@@ -69,3 +69,22 @@ pnpm-debug.log*
 
 # jetbrains setting folder
 .idea/
+.codex-attachments/
+
+# 2026-12-24 WIP tail 定案：以下 10 檔全 repo 0 引用（完整檔名 grep 與動態組字串查核皆無命中）。
+# 音檔為一代素材，程式實際讀的是 charge-dec20.mp3 / descent-continuous.mp3；樹木貼圖讀的是 replay-pines.png / replay-pine-single.png。
+# 實體檔留在磁碟，僅不入版控。
+/public/audio/hero/charge.mp3
+/public/audio/hero/descent.mp3
+/public/audio/hero/rifle.mp3
+/public/map-data/hero/foliage.webp
+/public/map-data/hero/kinmen-1958-ai.png
+/docs/battle-wide-concept.png
+/docs/home-image-prompts.txt
+/study0.jpg
+/study1.jpg
+/study2.jpg
+
+# 2026-12-27 野外近景驗收批次：51MB 截圖工作目錄與工作用 front.jpg 不入版控（實體檔留磁碟）。
+/output/
+/front.jpg

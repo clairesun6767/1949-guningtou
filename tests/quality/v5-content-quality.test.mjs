@@ -25,5 +25,6 @@ test('V5 does not publish missing or local-only media references', () => {
   assert.ok(metrics.media.researchLocalReferencesExcluded > 0);
   assert.equal(metrics.media.publicCollectionsExcludeLocal, true);
   assert.ok(metrics.media.publicImageFiles >= 20);
-  assert.equal(metrics.media.peopleWithPublishedPortraits, 3);
+  // 發佈肖像數快照：新增人物肖像時必須同步更新（2026-11-15 補 4 位 → 3 變 7，閘門自該日起紅燈）
+  assert.equal(metrics.media.peopleWithPublishedPortraits, 7);
 });

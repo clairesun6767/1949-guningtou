@@ -99,3 +99,7 @@
 .mr-notes p {
   margin: 0.7em 0;
 }
+.mr-downloads nav{flex-wrap:wrap;gap:10px}
+.mr-downloads nav a{padding:10px 14px;border:1px solid #b99d60;border-radius:4px;text-decoration:none}
+.mr-downloads nav a:hover,.mr-downloads nav a:focus-visible{background:#374438}
+@media(max-width:600px){.mr-downloads nav{display:grid}.mr-downloads nav a{text-align:center}}

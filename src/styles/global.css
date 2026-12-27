@@ -22,7 +22,7 @@
   /* Text */
   --text-primary: #24241f;
   --text-secondary: #5f5d54;
-  --text-muted: #89877d;
+  --text-muted: #66635b;   /* 4.56:1 on --bg-paper (WCAG AA) */
   --text-inverse: #f4efe4;
   --text-inverse-muted: #bdb7aa;
 
@@ -32,7 +32,8 @@
   --border-dark: rgba(231, 224, 209, 0.22);
 
   /* Meaning */
-  --accent-primary: #a78a5b;
+  --accent-primary: #a78a5b;      /* 深色底用，5.5:1 on --bg-primary */
+  --accent-ink: #755c36;          /* 紙底用文字色，4.78:1 */
   --accent-primary-dark: #8d734a;
   --accent-secondary: #72745d;
   --historical: #a78a5b;

@@ -165,8 +165,8 @@ export function grip(T, man, rifle, carry = false) {
   }
 }
 
-export function rifleFire(T, scene, moving) {
-  return (t, fx) => {
+export function rifleFire(T, scene, moving, shoreGuard) {
+  return (t, fx, elapsed=t, boarding=[]) => {
     let active = false;
     moving.forEach(({ group, enemy }, i) => {
       let target = null,
@@ -180,8 +180,10 @@ export function rifleFire(T, scene, moving) {
             target = other.group;
           }
         }
+      const defending = group===shoreGuard && t>=67 && t<70;
       group.children.forEach((man, j) => {
         if (!group.visible) return;
+        if (defending) target=boarding[j%3].group;
         const rifle = man.children[7];
         rifle.visible = !enemy || t < 83;
         if (!rifle.visible) return;
@@ -189,17 +191,17 @@ export function rifleFire(T, scene, moving) {
           .clone()
           .multiplyScalar(group.scale.x)
           .add(group.position);
-        const aim = target?.children[j].position
+        const aim = target?.children[j % target.children.length].position
           .clone()
           .multiplyScalar(target.scale.x)
           .add(target.position);
-        if (aim) aim.y += target.scale.x * 6.25;
+        if (aim) aim.y += target.scale.x * target.children[0].scale.x * 6.25;
         const range = aim?.distanceTo(origin) || 0;
         const facing = range > 0.01,
-          firing = facing && range > 10 && range < 95 && t < 83;
-        const age = (t + 1.37 * i + 0.47 * j) % 1.74;
+          firing = facing && range > (defending ? 2 : 10) && range < 95 && t < 83;
+        const age = (elapsed*(defending?1.75:1) + 1.37*i + .47*j) % (1.02 + .087*((i+3*j)%5));
         const kick = firing ? Math.max(0, 1 - age / 0.21) ** 2 : 0;
-        const lift = firing ? 7.85 : 6.83;
+        const lift = (firing ? 7.85 : 6.83) - (j%3===1 ? 1.12 : j%3===2 && !firing ? .52 : 0);
         const tip = rifle.userData.tip || 3.92;
         rifle.position.set(
           facing ? -0.55 : -0.32,
@@ -224,19 +226,23 @@ export function rifleFire(T, scene, moving) {
           .multiplyScalar(group.scale.x * man.scale.x)
           .add(origin);
         active = true;
-        if (age < 0.115) {
-          const intensity = 1 - age / 0.115;
+        if (age < .16) {
+          if(defending){
+            const tipPos=p.clone().lerp(aim,age/.16);
+            fx.puff(tipPos.x,tipPos.y,tipPos.z,.32,.22,0xffda85,.9,true);
+          }
+          const intensity = 1 - (age/.16)**2;
           fx.puff(
             p.x,
             p.y,
             p.z,
-            1.8 * intensity,
-            1.3 * intensity,
-            0xffb32f,
+            2.45 * Math.sqrt(intensity),
+            1.72 * Math.sqrt(intensity),
+            0xffbb49,
             intensity,
             true,
           );
-          fx.puff(p.x, p.y, p.z, 1, 0.74, 0xfff5cf, intensity, true);
+          fx.puff(p.x, p.y, p.z, 1.36, 1.03, 0xfff9df, intensity*1.5, true);
         }
       });
     });

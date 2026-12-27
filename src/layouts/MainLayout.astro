@@ -17,6 +17,13 @@ const { lang, title, lastUpdated } = Astro.props;
 const typedLang = lang as Lang;
 const t = (key: string) => UI[typedLang]?.[key] || UI['zh-tw']?.[key] || key;
 const currentPath = Astro.url.pathname;
+// 語言內相對路徑：/1949-guningtou/zh-tw/locations/POI-0001/ → locations/POI-0001/
+// 與下方語言切換器共用同一組切片規則，確保 hreflang 與切換器指向同一頁。
+const pageSuffix = currentPath.split('/').slice(3).join('/');
+const siteBase = Astro.site ?? Astro.url;
+// Google 要求 hreflang 為完整絕對 URL；canonical 亦一律輸出絕對 URL。
+const absoluteUrl = (href: string) => new URL(href, siteBase).href;
+const canonicalHref = absoluteUrl(currentPath);
 
 const navGroups: { labelKey: string; href?: string; activeHrefs?: string[]; items: { href: string; labelKey: string }[] }[] = [
   {
@@ -95,10 +102,11 @@ function isGroupCurrent(group: { href?: string; activeHrefs?: string[]; items: {
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Noto+Sans+SC:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+SC:wght@400;600;700&family=Noto+Serif+TC:wght@400;600;700&display=swap" rel="stylesheet" />
     <title>{title ?? `${t('siteTitle')} · ${t('siteTagline')}`}</title>
     <meta name="description" content={t('siteDesc')} />
-    <link rel="alternate" hreflang="zh-Hant" href={sitePath('', 'zh-tw')} />
-    <link rel="alternate" hreflang="zh-Hans" href={sitePath('', 'zh-cn')} />
-    <link rel="alternate" hreflang="en" href={sitePath('', 'en')} />
-    <link rel="alternate" hreflang="x-default" href={sitePath('', 'zh-tw')} />
+    <link rel="canonical" href={canonicalHref} />
+    <link rel="alternate" hreflang="zh-Hant" href={absoluteUrl(sitePath(pageSuffix, 'zh-tw'))} />
+    <link rel="alternate" hreflang="zh-Hans" href={absoluteUrl(sitePath(pageSuffix, 'zh-cn'))} />
+    <link rel="alternate" hreflang="en" href={absoluteUrl(sitePath(pageSuffix, 'en'))} />
+    <link rel="alternate" hreflang="x-default" href={absoluteUrl(sitePath(pageSuffix, 'zh-tw'))} />
   </head>
   <body class="museum-site flex min-h-screen flex-col">
     <header class="museum-header">

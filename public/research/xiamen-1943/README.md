@@ -4,6 +4,19 @@
 
 `.local/aerial-poc/xiamen/`
 
+## 乾淨 clone 後缺像素時（必要步驟）
+
+像素不進 Git（`assetPolicy: LOCAL ONLY — PIXELS NOT IN GIT`，`.gitignore` 的 `/.local/aerial-poc/`），所以任何 clone 都只有 metadata。要在本機跑 `npm run test:v2` 之前先 stage 並驗證：
+
+```bash
+npm run stage:xiamen-poc -- --from <放這 8 張 jpg 的目錄>   # 複製後逐檔比對 manifest 的 bytes + sha256
+npm run stage:xiamen-poc -- --check                         # 只驗證，不複製；drift 即 exit 1
+```
+
+- 腳本：`scripts/stage-xiamen-poc.mjs`；找不到來源目錄時 exit 2 並列出八個需要的檔名，不會靜默失敗。
+- 驗證基準是本目錄 `manifest.json` 的 `photos[].bytes` 與 `photos[].sha256`，不符即 exit 1 並列出不符檔。
+- `tests/v2/xiamen-aerial.test.mjs` 缺檔時會直接印出上述指令，不再只吐 falsy assertion。
+
 ## 目前狀態
 
 - Dataset ID：`XIAMEN_WWII_AERIAL_UNVERIFIED_01`

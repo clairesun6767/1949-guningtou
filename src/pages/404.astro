@@ -1,0 +1,278 @@
+---
+// 站根 404（GitHub Pages 專案站會取用 dist/404.html）：
+// 不分語言版本，一次給三語提示，語言用連結切換而非自動導向。
+import '../styles/global.css';
+import { sitePath } from '../data/paths';
+
+const entries = [
+  { href: '', zh: '首頁', cn: '首页', en: 'Home' },
+  { href: 'context', zh: '戰役背景', cn: '战役背景', en: 'Context' },
+  { href: 'timeline', zh: '時間軸', cn: '时间轴', en: 'Timeline' },
+  { href: 'map', zh: '戰場地圖', cn: '战场地图', en: 'Battle map' },
+  { href: 'figures', zh: '人物', cn: '人物', en: 'Figures' },
+  { href: 'archive', zh: '典藏影像', cn: '典藏影像', en: 'Archive' },
+  { href: 'sources', zh: '史料來源', cn: '史料来源', en: 'Sources' },
+  { href: 'then-and-now', zh: '今昔對照', cn: '今昔对照', en: 'Then &amp; Now' },
+];
+
+const langs = [
+  { code: 'zh-tw', label: '繁體中文', short: '繁' },
+  { code: 'zh-cn', label: '简体中文', short: '简' },
+  { code: 'en', label: 'English', short: 'EN' },
+];
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#171713" />
+    <meta name="robots" content="noindex, follow" />
+    <link rel="icon" type="image/svg+xml" href={sitePath('favicon.svg')} />
+    <title>404・找不到這一頁｜1949 古寧頭戰場史料館</title>
+    <meta name="description" content="找不到這一頁／找不到这一页／Page not found — 1949 古寧頭戰場史料館" />
+  </head>
+  <body class="museum-site not-found-page">
+    <main class="not-found-page__main">
+      <section class="not-found-page__hero">
+        <p class="not-found-page__kicker">HTTP 404 · NOT FOUND</p>
+        <p class="not-found-page__code" aria-hidden="true">404</p>
+        <h1 class="not-found-page__title">找不到這一頁</h1>
+        <p class="not-found-page__lead">
+          這個網址不存在，或頁面已經移到別的位置。你可以從下面的入口重新進入古寧頭戰場史料館。
+        </p>
+      </section>
+
+      <section class="not-found-page__body">
+        <div class="not-found-page__messages">
+          <article class="not-found-page__message">
+            <h2>繁體中文</h2>
+            <p>找不到這一頁。請改用下方的主要章節，或回到<a href={sitePath('', 'zh-tw')}>繁體中文首頁</a>。</p>
+          </article>
+          <article class="not-found-page__message">
+            <h2 lang="zh-Hans">简体中文</h2>
+            <p lang="zh-Hans">找不到这一页。请改用下方的主要章节，或回到<a href={sitePath('', 'zh-cn')}>简体中文首页</a>。</p>
+          </article>
+          <article class="not-found-page__message" lang="en">
+            <h2>English</h2>
+            <p>Page not found. Use the main sections below, or return to the <a href={sitePath('', 'en')}>English home page</a>.</p>
+          </article>
+        </div>
+
+        <nav class="not-found-page__nav" aria-label="主要章節 / Main sections">
+          <p class="not-found-page__nav-label">主要章節 · 主要章节 · Main sections</p>
+          <ul class="not-found-page__links">
+            {entries.map((entry) => (
+              <li>
+                <a href={sitePath(entry.href, 'zh-tw')}>
+                  <span class="not-found-page__link-zh">{entry.zh}</span>
+                  <span class="not-found-page__link-alt">{entry.cn} · <span set:html={entry.en} /></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+        <nav class="not-found-page__langs" aria-label="語言 / Language">
+          <p class="not-found-page__nav-label">語言 · 语言 · Language</p>
+          <ul>
+            {langs.map((lang) => (
+              <li><a href={sitePath('', lang.code)}>{lang.label}</a></li>
+            ))}
+          </ul>
+        </nav>
+      </section>
+    </main>
+  </body>
+</html>
+
+<style>
+  /* 深底：--bg-primary 上只能用 --accent-primary（亮赭金）；紙底：--bg-paper 上用 --accent-ink。 */
+  .not-found-page {
+    min-height: 100vh;
+    background: var(--bg-primary);
+  }
+
+  .not-found-page__main {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .not-found-page__hero {
+    padding: clamp(3rem, 9vw, 7rem) var(--gutter, 1.5rem) clamp(2.5rem, 6vw, 4.5rem);
+    max-width: 72rem;
+    margin: 0 auto;
+    width: 100%;
+    border-bottom: 1px solid rgba(231, 224, 209, 0.16);
+  }
+
+  .not-found-page__kicker {
+    margin: 0 0 1rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: var(--accent-primary);
+  }
+
+  .not-found-page__code {
+    margin: 0;
+    font-family: var(--font-mono);
+    font-size: clamp(4.5rem, 18vw, 12rem);
+    line-height: 0.85;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent-primary);
+  }
+
+  .not-found-page__title {
+    margin: 1.25rem 0 0.75rem;
+    font-family: var(--font-heading);
+    font-size: var(--text-h1);
+    line-height: 1.15;
+    color: var(--text-inverse);
+  }
+
+  .not-found-page__lead {
+    margin: 0;
+    max-width: 42rem;
+    font-size: var(--text-body-large);
+    line-height: 1.8;
+    color: var(--text-inverse-muted);
+  }
+
+  .not-found-page__body {
+    flex: 1;
+    width: 100%;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: clamp(2rem, 5vw, 3.5rem) var(--gutter, 1.5rem) clamp(3rem, 7vw, 5rem);
+    background: var(--bg-paper);
+    color: var(--text-primary);
+  }
+
+  .not-found-page__messages {
+    display: grid;
+    gap: 1.25rem;
+    grid-template-columns: 1fr;
+    margin-bottom: 2.5rem;
+  }
+
+  @media (min-width: 800px) {
+    .not-found-page__messages {
+      grid-template-columns: repeat(3, 1fr);
+    }
+  }
+
+  .not-found-page__message {
+    padding: 1.25rem 1.35rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--bg-muted);
+    border-radius: var(--radius-sm, 4px);
+  }
+
+  .not-found-page__message h2 {
+    margin: 0 0 0.5rem;
+    font-family: var(--font-heading);
+    font-size: var(--text-h3);
+    color: var(--accent-ink);
+  }
+
+  .not-found-page__message p {
+    margin: 0;
+    font-size: var(--text-body-small);
+    line-height: 1.75;
+    color: var(--text-secondary);
+  }
+
+  .not-found-page__message a {
+    color: var(--accent-ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+
+  .not-found-page__nav-label {
+    margin: 0 0 0.85rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-label);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .not-found-page__links,
+  .not-found-page__langs ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .not-found-page__links {
+    display: grid;
+    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  }
+
+  .not-found-page__links a {
+    display: block;
+    padding: 0.85rem 1rem;
+    background: var(--bg-elevated);
+    border: 1px solid var(--bg-muted);
+    border-radius: var(--radius-sm, 4px);
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: border-color 0.15s ease, background 0.15s ease;
+  }
+
+  .not-found-page__links a:hover,
+  .not-found-page__links a:focus-visible {
+    background: var(--bg-muted);
+    border-color: var(--accent-ink);
+  }
+
+  .not-found-page__links a:focus-visible,
+  .not-found-page__langs a:focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+
+  .not-found-page__link-zh {
+    display: block;
+    font-family: var(--font-heading);
+    font-size: var(--text-body);
+    color: var(--accent-ink);
+  }
+
+  .not-found-page__link-alt {
+    display: block;
+    margin-top: 0.2rem;
+    font-size: var(--text-meta);
+    color: var(--text-muted);
+  }
+
+  .not-found-page__langs {
+    margin-top: 2.25rem;
+  }
+
+  .not-found-page__langs ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .not-found-page__langs a {
+    display: inline-block;
+    padding: 0.5rem 0.9rem;
+    border: 1px solid var(--bg-muted);
+    border-radius: var(--radius-xs, 2px);
+    font-size: var(--text-body-small);
+    color: var(--accent-ink);
+    text-decoration: none;
+  }
+
+  .not-found-page__langs a:hover {
+    background: var(--bg-muted);
+  }
+</style>
