@@ -1,36 +1,37 @@
 import { useRef, useState } from "react";
 import "./MobileReplay.css";
+import { reviewSeconds } from "./replayTiming.js";
 
 const cameras = ["immersive", "flat", "angle"] as const;
 type Camera = (typeof cameras)[number];
-const chapters = [0, 8, 16, 26.5, 36.9, 47.3, 60.6, 74, 85.8, 96, 109.5];
+const chapters = [0, 8, 16, 26.5, 36.9, 47.3, 60.6, 74, 85.8, 96, 109.5].map(reviewSeconds);
 const copy = {
   "zh-tw": {
     title: "戰役推演",
-    views: ["沉浸", "平面", "45°"],
+    views: ["導覽", "平面", "45°"],
     chapter: "章節",
     labels:
-      "三地登船|渡海偏航|接岸交火|滿潮登陸|退潮擱淺|海空支援|低潮與反擊|林厝爭奪|夜間增援|北山攻防|共軍投降",
+      "三地登船|渡海偏航|接岸交火|滿潮登陸|退潮擱淺|海空支援|低潮與反擊|林厝爭奪|夜間增援|北山攻防|崖下集結與投降",
     credit: "史料與音樂",
     retry: "影片載入失敗，點此重試",
     note: "地景與戰況為示意。配樂及音效經剪輯、混音。",
   },
   "zh-cn": {
     title: "战役推演",
-    views: ["沉浸", "平面", "45°"],
+    views: ["导览", "平面", "45°"],
     chapter: "章节",
     labels:
-      "三地登船|渡海偏航|接岸交火|满潮登陆|退潮搁浅|海空支援|低潮与反击|林厝争夺|夜间增援|北山攻防|共军投降",
+      "三地登船|渡海偏航|接岸交火|满潮登陆|退潮搁浅|海空支援|低潮与反击|林厝争夺|夜间增援|北山攻防|崖下集结与投降",
     credit: "素材来源",
     retry: "视频加载失败，点击重试",
     note: "地景与战况为示意。配乐及音效经剪辑、混音。",
   },
   en: {
     title: "Battle replay",
-    views: ["Immersive", "Map", "45°"],
+    views: ["Guided", "Map", "45°"],
     chapter: "Chapter",
     labels:
-      "Boarding|Crossing|Shore fire|Landing|Stranded|Naval and air support|Counterattack|Lincuo|Reinforcements|Beishan|Surrender",
+      "Boarding|Crossing|Shore fire|Landing|Stranded|Naval and air support|Counterattack|Lincuo|Reinforcements|Beishan|Assembly and surrender",
     credit: "Credits",
     retry: "Video unavailable. Tap to retry",
     note: "Illustrative reconstruction with Chinese labels. Music and effects edited and mixed.",
@@ -82,7 +83,7 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
   const [camera, setCamera] = useState<Camera>("immersive");
   const [chapter, setChapter] = useState(0);
   const [error, setError] = useState(false);
-  const url = (view: Camera) => base + "/media/replay/" + view + "-1080p30.mp4";
+  const url = (view: Camera) => base + "/media/replay/" + view + "-1080p30.mp4?v=150";
   function seek(time: number) {
     const video = player.current!;
     setChapter(chapters.findLastIndex((start) => start <= time));
@@ -128,7 +129,7 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
       <video
         ref={player}
         src={url("immersive")}
-        poster={base + "/media/replay/" + camera + "-1080p30-poster.jpg"}
+        poster={base + "/media/replay/" + camera + "-1080p30-poster.jpg?v=150"}
         controls
         playsInline
         preload="metadata"
@@ -181,12 +182,12 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
             ))}
           </select>
         </label>
-        <a href={url(camera)} download={"Guningtou-" + camera + "-1080p30.mp4"}>
+        <a href={url(camera)} download={"Guningtou-" + camera + "-150s-1080p30.mp4"}>
           {lang === "en"
-            ? "Download MP4 · 1080p · 30 fps"
+            ? "Download MP4 · 2:30 · 1080p · 30 fps"
             : lang === "zh-cn"
-              ? "下载影片 · 1080p · 30 fps"
-              : "下載影片 · 1080p · 30 fps"}
+              ? "下载影片 · 2:30 · 1080p · 30 fps"
+              : "下載影片 · 2:30 · 1080p · 30 fps"}
         </a>
         <details>
           <summary>{t.credit}</summary>
