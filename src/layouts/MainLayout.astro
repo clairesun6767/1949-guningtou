@@ -74,6 +74,7 @@ const navGroups: { labelKey: string; href?: string; activeHrefs?: string[]; item
 ];
 
 function pathFor(href: string) {
+  if (href === 'map') return sitePath('replay', lang) + '?view=flat';
   return sitePath(href, lang);
 }
 

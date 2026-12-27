@@ -80,7 +80,10 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
   const t = copy[lang as keyof typeof copy] ?? copy["zh-tw"];
   const player = useRef<HTMLVideoElement>(null);
   const pending = useRef<number | null>(null);
-  const [camera, setCamera] = useState<Camera>("immersive");
+  const [initialCamera] = useState<Camera>(() =>
+    new URLSearchParams(window.location.search).get("view") === "flat" ? "flat" : "immersive",
+  );
+  const [camera, setCamera] = useState<Camera>(initialCamera);
   const [chapter, setChapter] = useState(0);
   const [error, setError] = useState(false);
   const url = (view: Camera) => base + "/media/replay/" + view + "-1080p30.mp4?v=150";
@@ -128,7 +131,7 @@ export function MobileReplay({ base, lang }: { base: string; lang: string }) {
       </div>
       <video
         ref={player}
-        src={url("immersive")}
+        src={url(initialCamera)}
         poster={base + "/media/replay/" + camera + "-1080p30-poster.jpg?v=150"}
         controls
         playsInline
