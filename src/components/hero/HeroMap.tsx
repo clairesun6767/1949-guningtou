@@ -1,6 +1,5 @@
 import { MobileReplay, HistoryNotes } from "./MobileReplay";
 import { useEffect, useRef, useState } from "react";
-import HistoricalMapExperience from "../map/HistoricalMapExperience";
 import template from "./homeReplay.html?raw";
 import css from "./replayLive.css?raw";
 import {liveLayout} from "./replayPage.js";
@@ -15,17 +14,16 @@ export default function HeroMap({
   base = "/1949-guningtou",
   lang = "zh-tw",
 }: Props) {
-  const labels = lang === "en" ? ["Video", "Load 3D model", "Interactive map"]
-    : lang === "zh-cn" ? ["视频播放", "加载实时模型", "互动地图"]
-    : ["影片播放", "載入即時模型", "互動地圖"];
+  const labels = lang === "en" ? ["Video", "Load 3D model"]
+    : lang === "zh-cn" ? ["视频播放", "加载实时模型"]
+    : ["影片播放", "載入即時模型"];
   const [mode, setMode] = useState(0);
   const video = mode === 0;
-  const replay = mode === 1;
   const [frame, setFrame] = useState<Window | null>(null);
   const fallback = useRef(false);
 
   useEffect(() => {
-    if (!frame || !replay || video) return;
+    if (!frame || video) return;
     const request = new AbortController();
     let stop: (() => void) | undefined;
     const recover = () => {
@@ -47,7 +45,7 @@ export default function HeroMap({
       request.abort();
       stop?.();
     };
-  }, [frame, replay, base, video]);
+  }, [frame, base, video]);
 
   return (
     <section style={{ position: "relative" }}>
@@ -68,7 +66,7 @@ export default function HeroMap({
             }}>{title}</button>
         ))}
       </div>
-      {video ? <MobileReplay base={base} lang={lang} /> : replay ? (
+      {video ? <MobileReplay base={base} lang={lang} /> : (
         <iframe
           title="古寧頭戰役動態推演"
           srcDoc={layout}
@@ -80,8 +78,6 @@ export default function HeroMap({
             border: 0,
           }}
         />
-      ) : (
-        <HistoricalMapExperience base={base} lang={lang} compact />
       )}
       {lang === "zh-tw" && <details className="mr-downloads">
         <summary>推演史料</summary>
